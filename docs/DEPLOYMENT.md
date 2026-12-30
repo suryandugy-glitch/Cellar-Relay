@@ -23,9 +23,10 @@ Copy [`.env.example`](../.env.example) to `.env` for local configuration. Never 
 | `CELLAR_SUPABASE_SERVICE_ROLE_KEY` | Optional | Server-only key for `api/relay/*`. Never expose to the browser. |
 | `CELLAR_RELAY_TABLE` | Optional | Table name (defaults to `relay_submissions`). |
 | `CELLAR_RELAY_ALLOWED_ORIGINS` | Optional | Comma-separated origins allowed for cross-origin API requests (blank = same-origin only). |
-| `OPENROUTER_API_KEY` | Optional | Enables opt-in cloud Q&A on `/api/relay/ai` via OpenRouter. |
+| `ANTHROPIC_API_KEY` | Optional | Enables opt-in cloud Q&A on `/api/relay/ai` via Anthropic Claude (`claude-sonnet-4-20250514`). |
+| `OPENROUTER_API_KEY` | Optional | Alternative opt-in cloud Q&A on `/api/relay/ai` via OpenRouter. |
 | `AI_GATEWAY_API_KEY` | Optional | Alternative opt-in cloud Q&A key via Vercel AI Gateway. |
-| `CELLAR_RELAY_AI_MODEL` | Optional | Model override for `/api/relay/ai` (default: `openrouter/free` or `openai/gpt-4o-mini`). |
+| `CELLAR_RELAY_AI_MODEL` | Optional | Model override for `/api/relay/ai`. |
 
 If Supabase variables are absent, `/api/relay/*` falls back to an atomic in-memory store and honestly reports `persistence: "ephemeral-memory"`. If AI keys are absent, `/api/relay/ai` falls back cleanly to `mode: "local-fallback"`.
 

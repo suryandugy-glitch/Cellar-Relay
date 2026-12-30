@@ -1,6 +1,6 @@
 {
   "name": "cellar-relay",
-  "version": "4.2.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "description": "Offline-first draft recovery, on-device AI intelligence, AES-GCM vault, network health monitoring, priority queue, CLI, and idempotent retry SDK.",
