@@ -2,6 +2,11 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [0.3.0] — 2026-12-30
+
+### Changed
+- **Independent product identity:** Removed all Cellar Studio stylesheet, script, and logo dependencies (`company-pages.css`, `company-pages.js`, `logo.svg`). Cellar Relay now ships its own dark/light precision network-engineering design system (`relay.css`), independent theme switcher (`relay-theme.js`), original signal icon (`relay-icon.svg`), standalone header/footer, and subtle *Built by Cellar Studio* attribution link.
+
 ## [0.2.0] — 2026-12-30
 
 ### Added
