@@ -2,6 +2,14 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [4.2.0] — 2026-12-31
+
+### Added
+- **Draft Hygiene & Storage Breakdown (`draft-manager.js`):** Added `renameDraft()`, `exportDraftAsJSON()`, `cleanupWhitespace()` (normalizes CRLF, trailing spaces, excess blank lines with snapshot safety), and `getStorageBreakdown()` (sorted byte usage per draft). Wired **Tidy** in Draft Editor and **Largest drafts** list inside Settings.
+- **Health API Metadata (`api/relay/health.mjs`):** Added `version: "4.2.0"`, `uptimeSec`, and `storeReady` to health probe JSON (strictly backward-compatible).
+- **CLI v4.2 (`scripts/relay-cli.mjs`):** Added `redact <text>` (local secret scrubbing) and `inspect <backup.json>` (privacy-safe metadata-only summary — never prints draft text).
+- **Tests & PWA:** Added `tests/relay-v42.test.mjs`, bumped Service Worker to `cellar-relay-shell-v14`, and synced `package.json`, `openapi.yaml`, `relay-app.html`, `exportDiagnostics()`, `README.md`, and `docs/PACKAGES.md` to `4.2.0`.
+
 ## [4.1.0] — 2026-12-31
 
 ### Added

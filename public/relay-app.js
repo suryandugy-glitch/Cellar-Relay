@@ -695,11 +695,24 @@ async function renderRecovery() {
 }
 
 async function renderStorageInfo() {
-  const usage = await relay.getStorageUsage();
+  const [usage, breakdown] = await Promise.all([
+    relay.getStorageUsage(),
+    relay.getDraftStorageBreakdown(),
+  ]);
   el('storage-kind-badge').textContent = usage.kind === 'indexeddb' ? 'IndexedDB' : 'Memory fallback';
   const kb = (usage.usage / 1024).toFixed(1);
   const quotaText = usage.quota ? `${(usage.quota / (1024 * 1024)).toFixed(0)} MiB estimated quota` : 'quota reported by browser policy';
   el('storage-usage-text').textContent = `Approximate usage: ${kb} KiB (${quotaText}). Persistent storage permission: ${usage.persistent ? 'granted' : 'default/best-effort'}.`;
+  const listEl = el('storage-breakdown-list');
+  if (listEl) {
+    if (!breakdown.items.length) {
+      listEl.textContent = 'No saved drafts yet (0 B).';
+    } else {
+      const top = breakdown.items.slice(0, 5);
+      listEl.innerHTML = `<strong>Largest drafts (${(breakdown.totalBytes / 1024).toFixed(1)} KiB total):</strong> ` +
+        top.map(i => `${escapeText(i.title)} (${(i.bytes / 1024).toFixed(1)} KiB)`).join(' · ');
+    }
+  }
 }
 
 async function refreshAll() {
@@ -895,6 +908,19 @@ async function init() {
       showToast(`Scrubbed ${res.redactions} possible secret(s) locally. Click Save draft to persist.`);
     } else {
       showToast('No high-risk secrets detected in this draft.');
+    }
+  });
+  el('de-tidy-btn')?.addEventListener('click', async () => {
+    const id = el('de-id').value;
+    if (!id) return;
+    const res = await relay.cleanupDraftWhitespace(id);
+    if (res?.changed) {
+      el('de-content').value = res.draft.fields?.body || Object.values(res.draft.fields || {}).join('\n');
+      updateDraftMetrics();
+      await refreshAll();
+      showToast('Draft whitespace tidied (previous version saved as snapshot).');
+    } else {
+      showToast('Draft formatting is already tidy.');
     }
   });
   el('rc-export-queue-json')?.addEventListener('click', async () => {

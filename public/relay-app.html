@@ -32,7 +32,7 @@
       <a class="r-brand" href="./relay.html" aria-label="Cellar Relay overview">
         <img src="./relay-icon.svg" width="30" height="30" alt="">
         <span>Cellar Relay</span>
-        <span class="r-brand-tag">v4.1</span>
+        <span class="r-brand-tag">v4.2</span>
       </a>
       <nav class="r-nav" id="relay-nav" aria-label="Primary navigation">
         <a href="./relay.html">Overview</a>
@@ -241,7 +241,8 @@
             <div class="relay-actions"><button type="button" class="relay-btn relay-btn-sm relay-btn-primary"
                 id="de-ai-analyze">Analyze with AI</button><button type="button" class="relay-btn relay-btn-sm"
                 id="de-redact-btn">Scrub secrets</button><button type="button" class="relay-btn relay-btn-sm"
-                id="de-diff-toggle" hidden>Compare snapshot</button><button type="button" class="relay-btn relay-btn-sm"
+                id="de-tidy-btn">Tidy</button><button type="button" class="relay-btn relay-btn-sm" id="de-diff-toggle"
+                hidden>Compare snapshot</button><button type="button" class="relay-btn relay-btn-sm"
                 id="de-preview-toggle">Preview</button><button type="button" class="relay-btn relay-btn-sm"
                 id="draft-editor-close">Close</button></div>
           </div>
@@ -464,6 +465,7 @@
             </div><span class="relay-badge" id="storage-kind-badge">IndexedDB</span>
           </div>
           <p class="r-small r-muted" id="storage-usage-text">Calculating usage…</p>
+          <div class="r-small r-muted" id="storage-breakdown-list" style="margin:8px 0 0"></div>
           <p class="r-small r-muted">Local browser storage can be cleared by the browser or OS and is not claimed to be
             encrypted at rest.</p>
           <div class="relay-actions" style="margin-top:12px">

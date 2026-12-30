@@ -662,6 +662,73 @@ export class DraftManager {
     };
   }
 
+  async renameDraft(id, newTitle) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    const clean = String(newTitle || '').trim().slice(0, 120);
+    if (!clean) throw new Error('Draft title cannot be empty.');
+    return this.saveDraft({
+      formId: existing.formId,
+      draftId: existing.id,
+      title: clean,
+      fields: existing.fields,
+      explicit: true,
+    });
+  }
+
+  exportDraftAsJSON(draft) {
+    return JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      product: 'Cellar Relay',
+      version: 1,
+      drafts: [draft],
+    }, null, 2);
+  }
+
+  async cleanupWhitespace(id) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    let changed = false;
+    const cleaned = {};
+    for (const [key, val] of Object.entries(existing.fields || {})) {
+      const orig = String(val ?? '');
+      const tidy = orig
+        .replace(/\r\n/g, '\n')
+        .replace(/[ \t]+$/gm, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+      if (tidy !== orig) changed = true;
+      cleaned[key] = tidy;
+    }
+    if (!changed) return { draft: existing, changed: false };
+    const saved = await this.saveDraft({
+      formId: existing.formId,
+      draftId: existing.id,
+      title: existing.title,
+      fields: cleaned,
+      explicit: true,
+    });
+    return { draft: saved, changed: true };
+  }
+
+  async getStorageBreakdown() {
+    const drafts = await this.getDrafts();
+    const enc = new TextEncoder();
+    const items = drafts.map(d => {
+      const bytes = enc.encode(JSON.stringify(d)).length;
+      return {
+        id: d.id,
+        title: d.title || d.formId,
+        formId: d.formId,
+        bytes,
+        versions: Array.isArray(d.versions) ? d.versions.length : 0,
+        archived: Boolean(d.archived),
+      };
+    }).sort((a, b) => b.bytes - a.bytes);
+    const totalBytes = items.reduce((sum, i) => sum + i.bytes, 0);
+    return { totalDrafts: items.length, totalBytes, items };
+  }
+
   destroy() {
     for (const formId of Array.from(this.bindings.keys())) {
       this.detachForm(formId);
