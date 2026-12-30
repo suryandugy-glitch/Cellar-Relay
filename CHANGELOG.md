@@ -2,6 +2,18 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [0.4.0] — 2026-12-30
+
+### Added
+- **Live latency sparkline & probe stats:** Avg latency, success rate %, and color-coded probe history bars on Overview.
+- **Command Palette (`Ctrl/Cmd+K`):** Quick jump to all 7 workspace tabs, network probe, queue flush, theme toggle, Bad-Network Mode, and draft export/import.
+- **Backup JSON import:** Safe validated import of exported draft backups (`importBackupJSON()` / `importDraftsFromJSON()`) with duplicate skipping.
+- **Draft live metrics & safe preview:** Word count, char count, reading time estimate, and XSS-safe Markdown preview toggle inside the Draft Editor.
+- **State transition audit timeline & copy actions:** Expandable transition log plus **Copy key** and **Copy cURL** buttons on every queued/history submission.
+- **Queue priority & bulk cleanup:** `high` / `normal` / `low` priority ordering when flushing eligible items, plus **Clear completed** action.
+- **Persistent storage request:** One-click `navigator.storage.persist()` button inside Settings.
+- **Interactive retry backoff calculator:** Live schedule table inside the Developer SDK workspace.
+
 ## [0.3.0] — 2026-12-30
 
 ### Changed

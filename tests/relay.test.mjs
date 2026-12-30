@@ -226,3 +226,55 @@ test('draft version history keeps rolling snapshots and restores previous versio
   assert.equal(reverted.fields.message, 'Version 2');
   assert.equal(reverted.versions[0].fields.message, 'Version 3');
 });
+
+test('priority queue ordering, clearCompleted, backup import, and network probe stats work correctly', async () => {
+  const storage = new MemoryStorageAdapter();
+  const order = [];
+  const queue = new QueueManager(storage, {
+    fetchImpl: async (_url, init = {}) => {
+      const body = JSON.parse(init.body);
+      order.push(body.payload.label);
+      return { ok: true, status: 201, headers: new Map(), json: async () => ({ receiptId: `r_${body.payload.label}`, status: 'DELIVERED' }) };
+    },
+  });
+  const drafts = new DraftManager(storage);
+  const recovery = new RecoveryManager(drafts, queue);
+
+  try {
+    await queue.enqueue({ formId: 'p', payload: { label: 'low-first' }, priority: 'low' });
+    await queue.enqueue({ formId: 'p', payload: { label: 'normal-second' }, priority: 'normal' });
+    await queue.enqueue({ formId: 'p', payload: { label: 'high-third' }, priority: 'high' });
+    await queue.flushQueue();
+    assert.deepEqual(order, ['high-third', 'normal-second', 'low-first']);
+
+    const cleared = await queue.clearCompleted();
+    assert.equal(cleared, 3);
+    assert.equal((await queue.getAll()).length, 0);
+
+    const backup = JSON.stringify({
+      drafts: [
+        { id: 'draft:imp1', formId: 'essay', title: 'Imported Note', fields: { message: 'Safe restore' } },
+        { id: 'bad-entry', fields: 'not-an-object' },
+      ],
+    });
+    const imp1 = await recovery.importDraftsFromJSON(backup);
+    assert.equal(imp1.imported, 1);
+    assert.equal(imp1.skipped, 1);
+    const imp2 = await recovery.importDraftsFromJSON(backup);
+    assert.equal(imp2.imported, 0);
+    assert.equal(imp2.skipped, 2);
+
+    const monitor = new NetworkMonitor({
+      enableBackgroundProbes: false,
+      fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) }),
+    });
+    const snap = await monitor.probe('stats-test');
+    assert.equal(snap.stats.sampleCount, 1);
+    assert.equal(snap.stats.successRate, 100);
+    assert.ok(snap.stats.avgLatencyMs >= 1);
+    monitor.stop();
+  } finally {
+    queue.destroy();
+    drafts.destroy();
+  }
+});

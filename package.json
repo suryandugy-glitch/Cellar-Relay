@@ -1,6 +1,6 @@
 {
   "name": "cellar-relay",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Offline-first draft recovery, network health monitoring, safe submission queue, and idempotent retry SDK by Cellar Studio.",
