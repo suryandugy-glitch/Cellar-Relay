@@ -2,6 +2,15 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [3.0.0] — 2026-12-30
+
+### Added
+- **Relay Intelligence (On-Device AI Engine, `relay-ai.js`):** 100% local, zero-upload AI utilities running offline in the browser: extractive summarizer, auto-title & smart tag suggester, urgency/priority classifier, action-item extractor, readability & writing coach, secret/PII leak scanner (never logs matched secrets), and submission failure triage copilot.
+- **New `AI Assistant` Workspace Tab (`#ai` / `Alt+8`):** Smart Draft Analyzer (with one-click apply to Demo Form), Failure Triage Copilot, and opt-in **Ask Relay AI** chat.
+- **Optional Opt-In Cloud AI Endpoint (`api/relay/ai.mjs`):** Supports OpenRouter or Vercel AI Gateway when server-side keys exist; strictly rate-limited and falls back cleanly & honestly to `mode: "local-fallback"` when offline or unconfigured.
+- **Comprehensive AI Test Suite (`tests/relay-ai.test.mjs`):** Tests all local intelligence functions, leak guard privacy, failure triage, and `/api/relay/ai` endpoint validation/fallback.
+- **Service Worker:** Bumped to `cellar-relay-shell-v9` (pre-caches `relay-ai.js` for offline AI).
+
 ## [2.1.0] — 2026-12-30
 
 ### Fixed & Added

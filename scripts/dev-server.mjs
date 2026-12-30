@@ -9,6 +9,7 @@ import { extname, resolve, normalize } from 'node:path';
 import healthHandler from '../api/relay/health.mjs';
 import submitHandler from '../api/relay/submit.mjs';
 import statusHandler from '../api/relay/status.mjs';
+import aiHandler from '../api/relay/ai.mjs';
 
 const port = Number(process.env.PORT) || 4173;
 const publicDir = resolve(process.cwd(), 'public');
@@ -29,6 +30,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/relay/health') return healthHandler(req, res);
   if (url.pathname === '/api/relay/submit') return submitHandler(req, res);
   if (url.pathname === '/api/relay/status') return statusHandler(req, res);
+  if (url.pathname === '/api/relay/ai') return aiHandler(req, res);
 
   const relativePath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
   const safePath = normalize(resolve(publicDir, relativePath));

@@ -1,9 +1,9 @@
 {
   "name": "cellar-relay",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Offline-first draft recovery, AES-GCM vault, network health monitoring, priority queue, CLI, and idempotent retry SDK by Cellar Studio.",
+  "description": "Offline-first draft recovery, on-device AI intelligence, AES-GCM vault, network health monitoring, priority queue, CLI, and idempotent retry SDK.",
   "homepage": "https://cellar-csv.vercel.app/relay.html",
   "repository": {
     "type": "git",
@@ -14,6 +14,6 @@
     "dev": "node scripts/dev-server.mjs",
     "cli": "node scripts/relay-cli.mjs",
     "build": "node -e \"console.log('Static site ready in public/')\"",
-    "test": "node --test tests/relay.test.mjs tests/relay-api.test.mjs tests/relay-build.test.mjs tests/relay-e2e.test.mjs tests/relay-v2.test.mjs"
+    "test": "node --test tests/relay.test.mjs tests/relay-api.test.mjs tests/relay-build.test.mjs tests/relay-e2e.test.mjs tests/relay-v2.test.mjs tests/relay-ai.test.mjs"
   }
 }

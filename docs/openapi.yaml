@@ -89,3 +89,28 @@ paths:
           description: Lookup completed (check found boolean)
         "400":
           description: Missing or invalid key parameter
+  /api/relay/ai:
+    post:
+      summary: Optional opt-in AI Q&A (falls back honestly to local engine when unconfigured)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 1000 }
+                context:
+                  type: object
+                  properties:
+                    networkStatus: { type: string }
+                    draftCount: { type: integer }
+                    queueCount: { type: integer }
+      responses:
+        "200":
+          description: Answer returned with explicit mode (cloud or local-fallback)
+        "400":
+          description: Invalid or empty question
+        "429":
+          description: Rate limit exceeded
