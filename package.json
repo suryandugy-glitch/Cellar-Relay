@@ -1,0 +1,17 @@
+{
+  "name": "cellar-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first draft recovery, network health monitoring, safe submission queue, and idempotent retry SDK by Cellar Studio.",
+  "homepage": "https://cellar-csv.vercel.app/relay.html",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suryandugy-glitch/Cellar-Relay.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "node -e \"console.log('Static site ready in public/')\"",
+    "test": "node --test tests/relay.test.mjs tests/relay-api.test.mjs tests/relay-build.test.mjs"
+  }
+}
