@@ -2,6 +2,19 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [1.0.0] — 2026-12-30
+
+### Added
+- **Live animated signal-flow diagram:** `DEVICE → INDEXEDDB → QUEUE → SERVER` SVG visualizer on Overview and landing page reacting live to `online`, `unstable`, `slow`, `reconnecting`, and `offline` states.
+- **Draft templates library:** One-click starter templates (*Incident / Field Report*, *Bug Report*, *Support Ticket*, *Study Notes*, *Daily Standup*).
+- **Draft pinning & tags:** Pin important drafts to the top with `★` badge and searchable `#tags`.
+- **Payload conflict diff inspector:** Side-by-side highlighted diff inside Network Simulator when a `409 IDEMPOTENCY_CONFLICT` occurs.
+- **Stress batch queue runner:** One-click 5-item mixed-priority batch test to demonstrate priority flushing live.
+- **Privacy-safe diagnostics export:** Download system/storage/probe metadata JSON without ever leaking draft text or payloads.
+- **Full end-to-end HTTP test suite (`tests/relay-e2e.test.mjs`):** Exercises live server + real `CellarRelay` SDK lifecycle end-to-end.
+- **Flagship repository design:** Custom SVG banner (`assets/relay-banner.svg`), badge-rich README with complete links, `docs/TESTING.md`, and GitHub issue/PR templates.
+- **Enhanced visual polish:** Subtle blueprint grid hero backdrop, scroll-reveal card entrances (`IntersectionObserver`), and Service Worker cache `cellar-relay-shell-v6`.
+
 ## [0.4.1] — 2026-12-30
 
 ### Fixed & Polished

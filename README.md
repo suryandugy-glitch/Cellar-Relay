@@ -1,40 +1,153 @@
-<p align="center"><img src="public/relay-icon.svg" alt="Cellar Relay" width="84"></p>
-
-<h1 align="center">Cellar Relay</h1>
-
-<p align="center"><strong>Type once. Submit safely.</strong></p>
-<p align="center"><em>Your work survives the connection.</em></p>
-
 <p align="center">
-  An offline-first draft recovery, network health detection, safe submission queue, and idempotent retry toolkit built by <a href="https://cellar-csv.vercel.app/">Cellar Studio</a>.
+  <img src="assets/relay-banner.svg" alt="Cellar Relay — Type once. Submit safely." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://cellar-csv.vercel.app/products.html">Cellar Studio Products</a> ·
-  <a href="https://github.com/suryandugy-glitch/Cellar-Studio">Main Studio Repo</a> ·
-  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
-  <a href="docs/SDK.md">Developer SDK</a> ·
-  <a href="docs/PRIVACY_AND_LIMITATIONS.md">Privacy &amp; Limitations</a>
+  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/suryandugy-glitch/Cellar-Relay/ci.yml?branch=main&style=flat-square&label=CI&color=10b981" alt="CI status"></a>
+  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-v1.0.0-06b6d4?style=flat-square" alt="Version v1.0.0"></a>
+  <img src="https://img.shields.io/badge/dependencies-zero-10b981?style=flat-square" alt="Zero runtime dependencies">
+  <img src="https://img.shields.io/badge/storage-IndexedDB-0f172a?style=flat-square" alt="IndexedDB local-first storage">
+  <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square" alt="MIT License">
 </p>
 
-## What's Inside
+<p align="center">
+  <strong>Bad internet should not mean lost work.</strong><br>
+  A standalone, zero-dependency offline-first draft recovery, network health monitoring, priority submission queue, and idempotent retry toolkit.
+</p>
 
-- **`public/`** — Standalone Cellar Relay web app (`index.html`, `relay-app.html`, `relay-offline.html`), PWA manifest & Service Worker, and modular JS/TS SDK (`public/relay/`).
-- **`api/relay/` & `server/relay-store.mjs`** — Vercel serverless idempotency endpoints (`health`, `submit`, `status`) with optional Supabase PostgreSQL persistence and clearly labeled ephemeral memory fallback.
-- **`extensions/cellar-relay/`** — Phase 2 opt-in Chrome/Edge Manifest V3 browser extension prototype.
-- **`docs/`** — Architecture, SDK reference, privacy commitments, Android IME roadmap, deployment instructions, and Supabase SQL schema.
-- **`tests/`** — Unit, API integration, and build/CSP tests.
+<p align="center">
+  <a href="https://cellar-csv.vercel.app/relay.html"><strong>Live Overview</strong></a> ·
+  <a href="https://cellar-csv.vercel.app/relay-app.html"><strong>Open Relay App</strong></a> ·
+  <a href="https://cellar-csv.vercel.app/api/relay/health"><strong>Health API</strong></a> ·
+  <a href="docs/SDK.md"><strong>Developer SDK</strong></a> ·
+  <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a> ·
+  <a href="docs/TESTING.md"><strong>Testing</strong></a> ·
+  <a href="https://cellar-csv.vercel.app/products.html"><strong>Cellar Studio</strong></a>
+</p>
 
-## Quick Start
+---
+
+## Why Cellar Relay?
+
+People on unstable mobile, rural, or congested Wi-Fi connections constantly lose work to:
+
+| Problem | How Cellar Relay Solves It |
+| --- | --- |
+| Lost form text on refresh or crash | Debounced auto-save to **IndexedDB** with rolling 5-snapshot undo history |
+| Duplicate submissions from double-clicks | Stable `operationId` + `Idempotency-Key` + canonical **SHA-256 payload hash** |
+| Frozen spinners & unknown status | Client timeouts transition cleanly to **`STATUS_UNKNOWN`** until verified |
+| Unreliable offline detection | Real `/api/relay/health` probes + latency sparkline + adaptive polling |
+| Blind retries breaking unsafe forms | Only retries transient errors (`408/425/429/5xx`) when `safeToRetry: true` |
+| Duplicate sends from multiple tabs | **Web Locks API** (`localStorage` lease fallback) + `BroadcastChannel` sync |
+
+---
+
+## Highlights (v1.0.0)
+
+- **Standalone Design System:** Independent obsidian dark / crisp light UI with animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, live pulsing beacon, `prefers-reduced-motion` support, and full **Bad-Network Mode** animation suppression.
+- **7-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, pin/star, tags, live word/read count, safe Markdown preview, 5-version undo), Queue (priority `high`/`normal`/`low`, audit timeline, Copy key/cURL, Clear completed), Recovery Center (search, filters, JSON/TXT export & import), Network Simulator (8 presets + conflict diff + 5-item stress batch), Settings (persistence request, privacy-safe diagnostics export, wipe local data), and Developer SDK (live retry backoff calculator).
+- **Command Palette & Keyboard Shortcuts:** `Ctrl/Cmd+K` palette, `Ctrl/Cmd+S` save draft, `Alt+1`–`Alt+7` workspace tabs, `Esc` dismiss modals.
+- **Hardened Serverless API (`api/relay/`):** `health`, `submit` (`201` create / `200` idempotent replay / `409` conflict or concurrent lock / `429` rate limit / strict `CELLAR_RELAY_ALLOWED_ORIGINS` CORS), and `status` lookup — with optional **Supabase PostgreSQL** durability or clearly labeled `ephemeral-memory` fallback.
+- **Offline PWA Shell:** Web App Manifest, Service Worker (`cellar-relay-shell-v6`), and dedicated offline fallback page.
+- **Phase 2 Browser Extension Prototype (`extensions/cellar-relay/`):** Minimal-permission Chrome/Edge Manifest V3 opt-in draft recovery popup.
+
+---
+
+## Quick Start (Zero `npm install` Required)
 
 ```sh
+git clone https://github.com/suryandugy-glitch/Cellar-Relay.git
+cd Cellar-Relay
+
+# Run full unit, API, build & end-to-end tests
 npm test
+
+# Start local full-stack app + /api/relay/* server at http://127.0.0.1:4173
+npm run dev
 ```
 
-## Linked Repository
+---
 
-This repository is the dedicated product source for **Cellar Relay** and links back to the main **[Cellar Studio](https://github.com/suryandugy-glitch/Cellar-Studio)** repository (`https://cellar-csv.vercel.app/`).
+## Developer SDK
 
-## License
+```js
+import { CellarRelay } from './public/relay/relay-client.js';
 
-[MIT](LICENSE)
+const relay = new CellarRelay({
+  applicationId: 'my-web-app',
+  endpoint: '/api/relay/submit',
+  statusEndpoint: '/api/relay/status',
+  healthEndpoint: '/api/relay/health',
+});
+
+await relay.init();
+relay.enableDraftRecovery('contact-form');
+relay.onNetworkChange((snapshot) => console.log(snapshot.status, snapshot.latencyMs));
+
+const { record } = await relay.submit({
+  formId: 'contact-form',
+  priority: 'high',
+  safeToRetry: true,
+  payload: { name: 'Ada Lovelace', message: 'Survives flaky connections.' },
+});
+
+console.log(record.status, record.idempotencyKey, record.receipt);
+```
+
+Full API reference & TypeScript definitions: [`docs/SDK.md`](docs/SDK.md) · [`public/relay/relay-client.d.ts`](public/relay/relay-client.d.ts).
+
+---
+
+## Repository Map
+
+| Path | Description |
+| --- | --- |
+| [`public/`](public/) | Standalone web app, landing page, offline PWA shell, CSS design system & theme switcher |
+| [`public/relay/`](public/relay/) | Core modular SDK (state machine, draft, queue, retry, monitor, simulator, recovery, TS defs) |
+| [`api/relay/`](api/relay/) | Vercel serverless handlers (`health.mjs`, `submit.mjs`, `status.mjs`) |
+| [`server/relay-store.mjs`](server/relay-store.mjs) | Supabase PostgreSQL adapter, atomic memory fallback, rate limiter & CORS guard |
+| [`scripts/dev-server.mjs`](scripts/dev-server.mjs) | Zero-dependency local full-stack dev server (`npm run dev`) |
+| [`extensions/cellar-relay/`](extensions/cellar-relay/) | Phase 2 Chrome/Edge Manifest V3 opt-in extension prototype |
+| [`tests/`](tests/) | Unit, API integration, build/CSP & full end-to-end HTTP tests |
+| [`docs/`](docs/) | Complete engineering, SDK, privacy, testing, deployment & Android IME docs |
+
+---
+
+## Documentation
+
+| Guide | Purpose |
+| --- | --- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System layout, Mermaid submission state machine & invariants |
+| [`docs/SDK.md`](docs/SDK.md) | Integration quick-start, HTML example & server idempotency contract |
+| [`docs/PRIVACY_AND_LIMITATIONS.md`](docs/PRIVACY_AND_LIMITATIONS.md) | Local-first guarantees, excluded fields & honest technical boundaries |
+| [`docs/TESTING.md`](docs/TESTING.md) | Complete test matrix, E2E verification & manual QA checklist |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Environment variables, Supabase setup & Vercel deployment |
+| [`docs/supabase-schema.sql`](docs/supabase-schema.sql) | Ready-to-run PostgreSQL table & RLS policy |
+| [`docs/ANDROID_ROADMAP.md`](docs/ANDROID_ROADMAP.md) | Future optional Android IME keyboard feasibility & guardrails |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history (`v0.1.0` → `v1.0.0`) |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor setup & PR guidelines |
+| [`SECURITY.md`](SECURITY.md) | Vulnerability reporting & security boundaries |
+
+---
+
+## Honest Scope & Privacy
+
+- **Local-first by default.** No hidden keystroke collection, no draft analytics, and no sending drafts to AI models.
+- **Not encrypted at rest by default.** Do not store passwords, OTPs, payment details, or regulated secrets in drafts.
+- **Honest web boundaries.** A website cannot monitor arbitrary native apps, override OS keyboards, or guarantee exactly-once delivery without cooperating server-side idempotency storage.
+
+---
+
+## Ecosystem Links
+
+- **Live hosted app (via Cellar Studio):** [cellar-csv.vercel.app/relay-app.html](https://cellar-csv.vercel.app/relay-app.html)
+- **Live overview page:** [cellar-csv.vercel.app/relay.html](https://cellar-csv.vercel.app/relay.html)
+- **Company & all products:** [cellar-csv.vercel.app/products.html](https://cellar-csv.vercel.app/products.html)
+- **Main studio repository:** [github.com/suryandugy-glitch/Cellar-Studio](https://github.com/suryandugy-glitch/Cellar-Studio)
+- **Report a bug / request feature:** [GitHub Issues](https://github.com/suryandugy-glitch/Cellar-Relay/issues)
+
+---
+
+<p align="center">
+  Built with care by <a href="https://cellar-csv.vercel.app/">Cellar Studio</a> · Licensed under <a href="LICENSE">MIT</a>
+</p>
