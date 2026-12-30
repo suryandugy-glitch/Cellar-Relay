@@ -8,7 +8,7 @@ const root = resolve('public');
 test('standalone Relay public output has all pages, assets, SDK, and CSP compliance (zero Studio assets)', async () => {
   for (const rel of [
     'index.html', 'relay.html', 'relay-app.html', 'relay-offline.html',
-    'relay.css', 'relay-theme.js', 'relay-icon.svg', 'relay-manifest.webmanifest', 'relay-sw.js',
+    'relay.css', 'relay-theme.js', 'relay-privacy.js', 'relay-icon.svg', 'relay-manifest.webmanifest', 'relay-sw.js',
     'relay-landing.js', 'relay-app.js',
     'relay/relay-client.js', 'relay/relay-client.d.ts',
   ]) {

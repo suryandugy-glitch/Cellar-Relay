@@ -2,6 +2,14 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [2.1.0] — 2026-12-30
+
+### Fixed & Added
+- **Zero visual collisions on `cellar-csv.vercel.app`:** Strictly suppressed every Cellar Studio injected overlay (`.site-account`, `.studio-theme-picker`, `.site-assistant-launch`, `.site-assistant`, `.studio-cookie-banner`, `.studio-privacy-dialog`, `.studio-site-footer`) on `body.relay-standalone`.
+- **Native Cookie & Privacy Settings Center (`relay-privacy.js`):** Sleek, non-blocking bottom-left consent banner + full granular modal (`Essential local storage`, `Network health probes`, `Local diagnostic counters`) linked in every footer and `Ctrl+K` Command Palette.
+- **3-Theme System:** Cycle smoothly between **Dark** (obsidian/emerald), **Midnight** (deep navy/cyan), and **Light** (crisp slate paper).
+- **Visual refinements:** Specular top accent lines on featured cards, cleaner glass banner/modal hierarchy, mobile responsive cookie banner, and Service Worker `cellar-relay-shell-v8`.
+
 ## [2.0.0] — 2026-12-30
 
 ### Added
