@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: Cellar Relay API
+  version: 2.0.0
+  description: >
+    Idempotent submission, status verification, and connectivity probe endpoints
+    for Cellar Relay. Supports durable PostgreSQL storage via Supabase or clearly
+    labeled atomic ephemeral memory fallback.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: https://cellar-csv.vercel.app
+    description: Hosted demo instance (via Cellar Studio)
+  - url: http://127.0.0.1:4173
+    description: Local dev server (npm run dev)
+paths:
+  /api/relay/health:
+    get:
+      summary: Connectivity & persistence health probe
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string, example: cellar-relay }
+                  ts: { type: string, format: date-time }
+                  persistence: { type: string, enum: [supabase-postgres, ephemeral-memory] }
+  /api/relay/submit:
+    post:
+      summary: Submit payload idempotently
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+            pattern: "^[A-Za-z0-9_.:-]+$"
+        - name: X-Relay-Demo-Mode
+          in: header
+          required: false
+          description: Optional demo fault header (503 or 429).
+          schema: { type: string, enum: ["503", "429"] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload]
+              properties:
+                operationId: { type: string }
+                applicationId: { type: string }
+                formId: { type: string }
+                clientCreatedAt: { type: string, format: date-time }
+                payload: { type: object }
+      responses:
+        "201":
+          description: Created and recorded
+        "200":
+          description: Idempotent replay — original receipt returned without duplicate write
+        "400":
+          description: Missing/invalid Idempotency-Key or malformed JSON payload
+        "409":
+          description: Idempotency payload conflict or concurrent request in progress
+        "429":
+          description: Rate limit exceeded (includes Retry-After header)
+        "503":
+          description: Temporary store or simulated outage (safe to retry with same key)
+  /api/relay/status:
+    get:
+      summary: Verify whether an Idempotency-Key has already been accepted
+      parameters:
+        - name: key
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        "200":
+          description: Lookup completed (check found boolean)
+        "400":
+          description: Missing or invalid key parameter

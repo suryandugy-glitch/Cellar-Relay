@@ -2,6 +2,19 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [2.0.0] — 2026-12-30
+
+### Added
+- **Optional Client-Side Encryption Vault (`crypto-vault.js`):** Real Web Crypto AES-GCM-256 + PBKDF2 (120,000 iterations, SHA-256) encrypt/decrypt UI inside Settings.
+- **Markdown & CSV Exports:** Export drafts as `.md` and queue audit history as formula-safe `.csv`.
+- **Multi-Tab Live Presence Indicator:** Real-time `BroadcastChannel` tab counter (`1 tab active` / `N tabs synced`).
+- **Developer Tools inside SDK tab:** Live Idempotency Key Generator/Validator + Canonical SHA-256 Payload Hash Verifier.
+- **Queue Retry All Failed:** One-click bulk retry for dead-letter/failed operations.
+- **NetworkInformation Telemetry:** Enriches probe snapshot with `effectiveType`, `downlinkMbps`, `rttMs`, and `saveData` when supported by the browser.
+- **Zero-Dependency CLI (`scripts/relay-cli.mjs`):** Run `npm run cli -- key|hash|health|submit|status` directly from any terminal.
+- **OpenAPI 3.1 Specification (`docs/openapi.yaml`):** Machine-readable API contract for Postman/Swagger/code generation.
+- **Comprehensive v2 Test Suite (`tests/relay-v2.test.mjs`):** Covers AES-GCM encryption, wrong-passphrase rejection, CSV formula-injection neutralization, Markdown export, and CLI commands.
+
 ## [1.0.0] — 2026-12-30
 
 ### Added
