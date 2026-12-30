@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/suryandugy-glitch/Cellar-Relay/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/suryandugy-glitch/Cellar-Relay/ci.yml?branch=main&style=flat-square&label=CI&color=10b981" alt="CI status"></a>
-  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v3.1.0"><img src="https://img.shields.io/badge/version-v3.1.0-06b6d4?style=flat-square" alt="Version v3.1.0"></a>
+  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v3.2.0"><img src="https://img.shields.io/badge/version-v3.2.0-06b6d4?style=flat-square" alt="Version v3.2.0"></a>
   <img src="https://img.shields.io/badge/dependencies-zero-10b981?style=flat-square" alt="Zero runtime dependencies">
   <img src="https://img.shields.io/badge/storage-IndexedDB-0f172a?style=flat-square" alt="IndexedDB local-first storage">
   <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square" alt="MIT License">
@@ -42,13 +42,13 @@ People on unstable mobile, rural, or congested Wi-Fi connections constantly lose
 
 ---
 
-## Highlights (v1.0.0)
+## Highlights (v3.2.0)
 
-- **Standalone Design System:** Independent obsidian dark / crisp light UI with animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, live pulsing beacon, `prefers-reduced-motion` support, and full **Bad-Network Mode** animation suppression.
-- **7-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, pin/star, tags, live word/read count, safe Markdown preview, 5-version undo), Queue (priority `high`/`normal`/`low`, audit timeline, Copy key/cURL, Clear completed), Recovery Center (search, filters, JSON/TXT export & import), Network Simulator (8 presets + conflict diff + 5-item stress batch), Settings (persistence request, privacy-safe diagnostics export, wipe local data), and Developer SDK (live retry backoff calculator).
-- **Command Palette & Keyboard Shortcuts:** `Ctrl/Cmd+K` palette, `Ctrl/Cmd+S` save draft, `Alt+1`–`Alt+7` workspace tabs, `Esc` dismiss modals.
-- **Hardened Serverless API (`api/relay/`):** `health`, `submit` (`201` create / `200` idempotent replay / `409` conflict or concurrent lock / `429` rate limit / strict `CELLAR_RELAY_ALLOWED_ORIGINS` CORS), and `status` lookup — with optional **Supabase PostgreSQL** durability or clearly labeled `ephemeral-memory` fallback.
-- **Offline PWA Shell:** Web App Manifest, Service Worker (`cellar-relay-shell-v6`), and dedicated offline fallback page.
+- **Standalone 4-Theme Design System:** Independent **Dark**, **Midnight**, **Light**, and **Minimal** UI with animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, live pulsing beacon, `prefers-reduced-motion` support, and full **Bad-Network Mode** animation suppression.
+- **8-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, search, tag filter chips, pin/star, duplicate, editable tags, live word/read count, safe Markdown preview, 5-version undo + line-level snapshot diff), Queue (priority `high`/`normal`/`low`, Retry all failed, audit timeline, Copy key/cURL, CSV export, Clear completed), Recovery Center (search, filters, live workspace stats, JSON/MD/TXT export & import, **AES-GCM-256 encrypted `.relay-enc.json` backups**), Network Simulator (8 presets + conflict diff + 5-item stress batch), Settings (AES-GCM-256 encryption vault, persistence request, privacy-safe diagnostics export, wipe local data), Developer SDK (live retry backoff calculator + key/hash tools), and **AI Assistant** (100% local on-device summarizer, auto-title/tags, priority classifier, leak scanner, failure triage, plus opt-in Q&A).
+- **Command Palette & Keyboard Shortcuts:** `Ctrl/Cmd+K` palette, `Ctrl/Cmd+S` save draft, `Alt+1`–`Alt+8` workspace tabs, `Esc` dismiss modals.
+- **Hardened Serverless API (`api/relay/`):** `health`, `submit` (`201` create / `200` idempotent replay / `409` conflict or concurrent lock / `429` rate limit / strict `CELLAR_RELAY_ALLOWED_ORIGINS` CORS), `status` lookup, and optional opt-in `ai` endpoint — with optional **Supabase PostgreSQL** durability or clearly labeled `ephemeral-memory` fallback.
+- **Offline PWA Shell & Zero-Dependency CLI:** Web App Manifest, Service Worker (`cellar-relay-shell-v11`), offline fallback page, OpenAPI 3.1 spec (`docs/openapi.yaml`), and `npm run cli -- key|hash|health|submit|status`.
 - **Phase 2 Browser Extension Prototype (`extensions/cellar-relay/`):** Minimal-permission Chrome/Edge Manifest V3 opt-in draft recovery popup.
 
 ---
@@ -124,7 +124,8 @@ Full API reference & TypeScript definitions: [`docs/SDK.md`](docs/SDK.md) · [`p
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Environment variables, Supabase setup & Vercel deployment |
 | [`docs/supabase-schema.sql`](docs/supabase-schema.sql) | Ready-to-run PostgreSQL table & RLS policy |
 | [`docs/ANDROID_ROADMAP.md`](docs/ANDROID_ROADMAP.md) | Future optional Android IME keyboard feasibility & guardrails |
-| [`CHANGELOG.md`](CHANGELOG.md) | Version history (`v0.1.0` → `v1.0.0`) |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history (`v0.1.0` → `v3.2.0`) |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community Code of Conduct (Contributor Covenant 2.1) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor setup & PR guidelines |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting & security boundaries |
 

@@ -541,6 +541,36 @@ export class QueueManager {
     return removed;
   }
 
+  /**
+   * Update the payload of a FAILED submission and requeue it with a fresh
+   * idempotency key and canonical SHA-256 hash to avoid 409 payload conflicts.
+   */
+  async editAndRequeue(id, updatedPayload, { safeToRetry = undefined, priority = undefined } = {}) {
+    const record = await this.get(id);
+    if (!record) return null;
+    if (record.status !== SUBMISSION_STATES.FAILED) {
+      throw new Error(`Only FAILED submissions can be edited and requeued (current status: ${record.status}).`);
+    }
+    if (!updatedPayload || typeof updatedPayload !== 'object' || Array.isArray(updatedPayload)) {
+      throw new Error('Updated payload must be a plain object.');
+    }
+    const bundle = await this.idempotency.createKeyBundle(record.formId, updatedPayload);
+    const updated = transitionSubmission(record, SUBMISSION_STATES.QUEUED, {
+      payload: structuredClone(updatedPayload),
+      payloadHash: bundle.payloadHash,
+      idempotencyKey: bundle.idempotencyKey,
+      retryCount: 0,
+      nextRetryAt: null,
+      lastError: 'Payload edited; requeued with a new idempotency key.',
+      safeToRetry: safeToRetry !== undefined ? Boolean(safeToRetry) : record.safeToRetry,
+      priority: ['high', 'normal', 'low'].includes(priority) ? priority : (record.priority || 'normal'),
+      reason: 'edited-and-requeued',
+    });
+    await this.storage.put(STORES.queue, updated);
+    this._emit({ type: 'queued', record: updated });
+    return updated;
+  }
+
   async getStats() {
     const items = await this.getAll();
     const counts = {

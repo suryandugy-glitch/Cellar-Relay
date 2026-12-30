@@ -61,6 +61,29 @@ export interface DraftRecord {
   createdAt: string;
   updatedAt: string;
   savedExplicitly: boolean;
+  pinned?: boolean;
+  tags?: string[];
+  versions?: Array<{ at: string; title: string; fields: Record<string, string> }>;
+}
+
+export interface DraftVersionDiff {
+  versionIndex: number;
+  versionAt: string | null;
+  versionTitle: string;
+  added: number;
+  removed: number;
+  unchanged: number;
+  lines: Array<{ type: 'added' | 'removed' | 'same'; text: string }>;
+}
+
+export interface WorkspaceStats {
+  totalDrafts: number;
+  pinnedDrafts: number;
+  totalVersions: number;
+  totalWords: number;
+  uniqueTags: number;
+  oldestDraftAt: string | null;
+  queue: Record<string, number>;
 }
 
 export interface SubmissionReceipt {
@@ -182,6 +205,14 @@ export declare class CellarRelay {
   clearCompletedQueue(): Promise<number>;
   createDraftFromTemplate(templateId: string): Promise<DraftRecord>;
   toggleDraftPin(draftId: string): Promise<DraftRecord | null>;
+  duplicateDraft(draftId: string): Promise<DraftRecord | null>;
+  updateDraftTags(draftId: string, tags: string[] | string): Promise<DraftRecord | null>;
+  getDraftTags(): Promise<string[]>;
+  filterDrafts(options?: { query?: string; tag?: string; pinnedOnly?: boolean }): Promise<DraftRecord[]>;
+  getDraftVersionDiff(draftId: string, versionIndex?: number): Promise<DraftVersionDiff | null>;
+  exportEncryptedBackup(passphrase: string): Promise<string>;
+  importEncryptedBackup(rawJson: string | Record<string, unknown>, passphrase: string, options?: { overwrite?: boolean }): Promise<{ imported: number; skipped: number }>;
+  getWorkspaceStats(): Promise<WorkspaceStats>;
   exportDiagnostics(): Promise<string>;
   destroy(): void;
 }

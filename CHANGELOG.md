@@ -2,6 +2,17 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [3.2.0] — 2026-12-30
+
+### Added
+- **Draft Search, Tag Filter Chips, Duplicate & Editable Tags (`draft-manager.js`):** Added `duplicateDraft()`, `updateTags()`, `getAllTags()`, and `filterDrafts({ query, tag, pinnedOnly })`, wired to a live search bar, tag chips (`All`, `★ Pinned`, `#tags`), Duplicate action, and editor Tags input.
+- **Snapshot Line Diff Viewer (`getVersionDiff`):** Compare the active draft against its previous saved snapshot with color-coded `+added` / `-removed` lines before clicking *Revert previous*.
+- **Encrypted Portable Backups (`.relay-enc.json`):** `RecoveryManager.exportEncryptedBackup()` and `importEncryptedBackup()` wrap full recovery JSON in AES-GCM-256 + PBKDF2-SHA256 envelopes via Web Crypto, exposed in a sleek Recovery Center drawer.
+- **Workspace Recovery Stats (`getStats`):** Live summary line in Recovery Center showing draft, pinned, snapshot, word, tag, and submission counts.
+- **Queue Payload Edit & Requeue (`editAndRequeue`):** Safely updates a `FAILED` submission's payload, computes a new canonical SHA-256 hash + fresh `Idempotency-Key` (avoiding `409` conflicts), resets retry count, and transitions back to `QUEUED`.
+- **Community Health & Docs Sync:** Added `CODE_OF_CONDUCT.md`, bumped Service Worker to `cellar-relay-shell-v11`, synced `README.md`, `relay-app.html`, `exportDiagnostics()`, TypeScript definitions, and `PRIVACY_AND_LIMITATIONS.md` to `v3.2.0`.
+- **New Test Suite (`tests/relay-v32.test.mjs`):** Covers draft duplication/tagging/filtering, snapshot diffing, AES-GCM encrypted backup round-trip + wrong-passphrase rejection, workspace stats, and `editAndRequeue`.
+
 ## [3.1.0] — 2026-12-30
 
 ### Added

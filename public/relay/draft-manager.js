@@ -149,9 +149,9 @@ export class DraftManager {
     const prevVersions = Array.isArray(existing?.versions) ? existing.versions : [];
     const nextVersions = existing && JSON.stringify(existing.fields) !== JSON.stringify(cleanFields)
       ? [
-          { at: existing.updatedAt || now, title: existing.title, fields: structuredClone(existing.fields || {}) },
-          ...prevVersions,
-        ].slice(0, this.options.maxVersions || 5)
+        { at: existing.updatedAt || now, title: existing.title, fields: structuredClone(existing.fields || {}) },
+        ...prevVersions,
+      ].slice(0, this.options.maxVersions || 5)
       : prevVersions;
 
     const record = {
@@ -214,6 +214,122 @@ export class DraftManager {
       pinned: !existing.pinned,
       explicit: true,
     });
+  }
+
+  async duplicateDraft(id) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    const baseTitle = String(existing.title || `Draft (${existing.formId})`).replace(/\s*\(Copy\)$/i, '');
+    return this.saveDraft({
+      formId: existing.formId,
+      draftId: generateId('draft'),
+      title: `${baseTitle} (Copy)`.slice(0, 120),
+      fields: structuredClone(existing.fields || {}),
+      pinned: false,
+      tags: Array.isArray(existing.tags) ? [...existing.tags] : [],
+      explicit: true,
+    });
+  }
+
+  async updateTags(id, tags) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    const list = Array.isArray(tags)
+      ? tags
+      : String(tags || '').split(/[,\s]+/).map(t => t.replace(/^#/, ''));
+    return this.saveDraft({
+      formId: existing.formId,
+      draftId: existing.id,
+      title: existing.title,
+      fields: existing.fields,
+      tags: list,
+      explicit: true,
+    });
+  }
+
+  async getAllTags() {
+    const all = await this.getDrafts();
+    const set = new Set();
+    for (const draft of all) {
+      if (Array.isArray(draft.tags)) {
+        for (const tag of draft.tags) {
+          if (tag) set.add(String(tag).toLowerCase());
+        }
+      }
+    }
+    return Array.from(set).sort();
+  }
+
+  async filterDrafts({ query = '', tag = '', pinnedOnly = false } = {}) {
+    const all = await this.getDrafts();
+    const term = String(query || '').trim().toLowerCase();
+    const normalizedTag = String(tag || '').trim().toLowerCase().replace(/^#/, '');
+    return all.filter(draft => {
+      if (pinnedOnly && !draft.pinned) return false;
+      if (normalizedTag && !(Array.isArray(draft.tags) && draft.tags.includes(normalizedTag))) return false;
+      if (!term) return true;
+      const haystack = [
+        draft.title,
+        draft.formId,
+        ...(Array.isArray(draft.tags) ? draft.tags : []),
+        ...Object.values(draft.fields || {}),
+      ];
+      return haystack.some(v => typeof v === 'string' && v.toLowerCase().includes(term));
+    });
+  }
+
+  async getVersionDiff(id, versionIndex = 0) {
+    const existing = await this.getDraft(id);
+    if (!existing || !Array.isArray(existing.versions) || !existing.versions[versionIndex]) {
+      return null;
+    }
+    const target = existing.versions[versionIndex];
+    const toText = fields => Object.entries(fields || {})
+      .map(([k, v]) => (Object.keys(fields || {}).length > 1 ? `[${k}] ${v}` : String(v ?? '')))
+      .join('\n');
+    const oldLines = toText(target.fields).split('\n');
+    const newLines = toText(existing.fields).split('\n');
+    const oldCounts = new Map();
+    const newCounts = new Map();
+    for (const l of oldLines) oldCounts.set(l, (oldCounts.get(l) || 0) + 1);
+    for (const l of newLines) newCounts.set(l, (newCounts.get(l) || 0) + 1);
+
+    const lines = [];
+    let added = 0;
+    let removed = 0;
+    let unchanged = 0;
+    const oldRemaining = new Map(oldCounts);
+    for (const l of oldLines) {
+      if ((newCounts.get(l) || 0) > 0) {
+        newCounts.set(l, newCounts.get(l) - 1);
+        oldRemaining.set(l, oldRemaining.get(l) - 1);
+      } else {
+        lines.push({ type: 'removed', text: l });
+        removed++;
+      }
+    }
+    const matchedSeen = new Map();
+    for (const l of newLines) {
+      const allowedMatches = Math.min(oldCounts.get(l) || 0, newLines.filter(x => x === l).length) - (oldRemaining.get(l) || 0);
+      const seen = matchedSeen.get(l) || 0;
+      if (seen < (oldCounts.get(l) || 0) && seen < allowedMatches) {
+        matchedSeen.set(l, seen + 1);
+        lines.push({ type: 'same', text: l });
+        unchanged++;
+      } else {
+        lines.push({ type: 'added', text: l });
+        added++;
+      }
+    }
+    return {
+      versionIndex,
+      versionAt: target.at || null,
+      versionTitle: target.title || existing.title,
+      added,
+      removed,
+      unchanged,
+      lines,
+    };
   }
 
   async getDrafts(formId = null) {
@@ -354,7 +470,7 @@ export class DraftManager {
         } else if (onRestored && this._hasContent(draft.fields)) {
           onRestored(draft, { restoredCount: 0, skippedCount: 0, pendingOffer: true });
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     return {
