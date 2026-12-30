@@ -2,6 +2,11 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [3.1.0] — 2026-12-30
+
+### Added
+- **Minimalism Theme (`minimal`):** Ultra-clean Swiss monochrome theme added to Relay's theme switcher (`Dark` → `Midnight` → `Light` → `Minimal`) with crisp `#fafafa` / `#ffffff` surfaces, fine `#e5e5e5` hairlines, sharp `6px` corners, zero shadows/glows, and solid monochrome primary buttons.
+
 ## [3.0.0] — 2026-12-30
 
 ### Added

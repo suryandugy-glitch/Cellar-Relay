@@ -116,7 +116,8 @@
               <span class="relay-badge relay-badge-sim" id="ov-net-sim-badge" hidden>Simulated</span>
             </div>
             <p class="r-small r-muted" id="ov-net-detail">Browser events + controlled probes to
-              <code>/api/relay/health</code>.</p>
+              <code>/api/relay/health</code>.
+            </p>
             <div class="relay-item-meta" style="margin-top:10px">
               <span id="ov-latency">Latency: —</span>
               <span id="ov-avg-latency">Avg: —</span>
@@ -278,7 +279,8 @@
           </div>
         </div>
         <p class="r-small r-muted" style="margin:0">Operations persist before dispatch and use Web Locks (with
-          <code>localStorage</code> lease fallback) to prevent duplicate tab processing.</p>
+          <code>localStorage</code> lease fallback) to prevent duplicate tab processing.
+        </p>
         <div class="relay-list" id="queue-list"></div>
       </section>
 
@@ -487,7 +489,8 @@ const result = await relay.submit({
                 <tr>
                   <td><code>onNetworkChange(cb)</code></td>
                   <td>Subscribes to <code>online</code>, <code>slow</code>, <code>unstable</code>,
-                    <code>reconnecting</code>, and <code>offline</code> updates.</td>
+                    <code>reconnecting</code>, and <code>offline</code> updates.
+                  </td>
                 </tr>
                 <tr>
                   <td><code>submit(opts)</code></td>

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/suryandugy-glitch/Cellar-Relay/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/suryandugy-glitch/Cellar-Relay/ci.yml?branch=main&style=flat-square&label=CI&color=10b981" alt="CI status"></a>
-  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v3.0.0"><img src="https://img.shields.io/badge/version-v3.0.0-06b6d4?style=flat-square" alt="Version v3.0.0"></a>
+  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v3.1.0"><img src="https://img.shields.io/badge/version-v3.1.0-06b6d4?style=flat-square" alt="Version v3.1.0"></a>
   <img src="https://img.shields.io/badge/dependencies-zero-10b981?style=flat-square" alt="Zero runtime dependencies">
   <img src="https://img.shields.io/badge/storage-IndexedDB-0f172a?style=flat-square" alt="IndexedDB local-first storage">
   <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square" alt="MIT License">
