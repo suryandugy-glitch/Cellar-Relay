@@ -2,6 +2,13 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [0.4.1] — 2026-12-30
+
+### Fixed & Polished
+- **Animation & motion system:** Added GPU-composited entrance, tab-panel, modal, command palette, toast, sparkline bar grow, subtle hero ambient glow, card hover lift, tactile button press, and live status beacon pulse animations in `relay.css` — all strictly gated behind `prefers-reduced-motion: no-preference` and automatically disabled when Bad-Network Mode is enabled.
+- **Color-scheme isolation:** Forced Relay's own `color-scheme` (`dark`/`light`) on `relay-theme.js` and `relay.css` so native scrollbars/inputs match even when hosted alongside Cellar Studio's theme layer.
+- **Mobile header polish:** Tightened compact mobile header alignment (`<=720px` and `<=460px`), smooth menu slide-down, and Service Worker bumped to `cellar-relay-shell-v5`.
+
 ## [0.4.0] — 2026-12-30
 
 ### Added
