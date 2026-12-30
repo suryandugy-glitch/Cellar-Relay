@@ -43,6 +43,7 @@ export {
   analyzeReadability,
   triageSubmissionFailure,
   answerLocalQuestion,
+  redactSensitiveText,
 } from './relay-ai.js';
 
 const SETTINGS_RECORD_ID = 'relay-settings';
@@ -346,6 +347,31 @@ export class CellarRelay {
     return this.queue.pruneStale(maxAgeDays);
   }
 
+  async archiveDraft(draftId, archived = true) {
+    await this.init();
+    return this.drafts.archiveDraft(draftId, archived);
+  }
+
+  async unarchiveDraft(draftId) {
+    await this.init();
+    return this.drafts.unarchiveDraft(draftId);
+  }
+
+  async findAndReplaceInDraft(draftId, search, replacement = '', options = {}) {
+    await this.init();
+    return this.drafts.findAndReplace(draftId, search, replacement, options);
+  }
+
+  async importQueueJSON(rawJson, options = {}) {
+    await this.init();
+    return this.queue.importQueueFromJSON(rawJson, options);
+  }
+
+  async exportQueueCurl(operationId) {
+    await this.init();
+    return this.queue.exportCurlCommand(operationId);
+  }
+
   /**
    * Privacy-safe diagnostics snapshot (NEVER includes draft text or payloads).
    */
@@ -359,7 +385,7 @@ export class CellarRelay {
     return JSON.stringify({
       generatedAt: new Date().toISOString(),
       product: 'Cellar Relay',
-      version: '4.0.0',
+      version: '4.1.0',
       note: 'Privacy-safe diagnostics: contains metadata counts only, zero draft or payload contents.',
       network: {
         status: this.network.getSnapshot().status,

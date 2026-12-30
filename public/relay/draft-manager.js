@@ -127,7 +127,7 @@ export class DraftManager {
     return `Draft (${formId})`;
   }
 
-  async saveDraft({ formId, draftId = null, fields, title = '', sourceUrl = '', explicit = false, pinned = undefined, tags = undefined }) {
+  async saveDraft({ formId, draftId = null, fields, title = '', sourceUrl = '', explicit = false, pinned = undefined, tags = undefined, archived = undefined }) {
     const safeFormId = String(formId || 'default');
     const cleanFields = {};
     if (fields && typeof fields === 'object') {
@@ -166,6 +166,7 @@ export class DraftManager {
       updatedAt: now,
       savedExplicitly: Boolean(explicit || existing?.savedExplicitly),
       pinned: pinned !== undefined ? Boolean(pinned) : Boolean(existing?.pinned),
+      archived: archived !== undefined ? Boolean(archived) : Boolean(existing?.archived),
       tags: Array.isArray(tags)
         ? tags.map(t => String(t).trim().toLowerCase().slice(0, 24)).filter(Boolean).slice(0, 6)
         : (Array.isArray(existing?.tags) ? existing.tags : []),
@@ -261,11 +262,13 @@ export class DraftManager {
     return Array.from(set).sort();
   }
 
-  async filterDrafts({ query = '', tag = '', pinnedOnly = false } = {}) {
+  async filterDrafts({ query = '', tag = '', pinnedOnly = false, archivedOnly = false, includeArchived = false } = {}) {
     const all = await this.getDrafts();
     const term = String(query || '').trim().toLowerCase();
     const normalizedTag = String(tag || '').trim().toLowerCase().replace(/^#/, '');
     return all.filter(draft => {
+      if (archivedOnly && !draft.archived) return false;
+      if (!archivedOnly && !includeArchived && draft.archived) return false;
       if (pinnedOnly && !draft.pinned) return false;
       if (normalizedTag && !(Array.isArray(draft.tags) && draft.tags.includes(normalizedTag))) return false;
       if (!term) return true;
@@ -601,6 +604,62 @@ export class DraftManager {
       tags: Array.from(mergedTags).slice(0, 6),
       explicit: true,
     });
+  }
+
+  async archiveDraft(id, archived = true) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    return this.saveDraft({
+      formId: existing.formId,
+      draftId: existing.id,
+      title: existing.title,
+      fields: existing.fields,
+      pinned: archived ? false : existing.pinned,
+      archived: Boolean(archived),
+      explicit: true,
+    });
+  }
+
+  async unarchiveDraft(id) {
+    return this.archiveDraft(id, false);
+  }
+
+  async findAndReplace(id, search, replacement = '', { caseSensitive = false, replaceAll = true } = {}) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    const needle = String(search ?? '');
+    if (!needle) return { draft: existing, count: 0 };
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const flags = `${replaceAll ? 'g' : ''}${caseSensitive ? '' : 'i'}`;
+    const regex = new RegExp(escaped, flags);
+    let count = 0;
+    const updatedFields = {};
+    for (const [key, val] of Object.entries(existing.fields || {})) {
+      const str = String(val ?? '');
+      updatedFields[key] = str.replace(regex, () => {
+        count++;
+        return String(replacement ?? '');
+      });
+    }
+    if (!count) return { draft: existing, count: 0 };
+    const saved = await this.saveDraft({
+      formId: existing.formId,
+      draftId: existing.id,
+      title: existing.title,
+      fields: updatedFields,
+      explicit: true,
+    });
+    return { draft: saved, count };
+  }
+
+  getDraftWordCount(draft) {
+    const text = Object.values(draft?.fields || {}).filter(v => typeof v === 'string').join(' ').trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    return {
+      words,
+      chars: text.length,
+      readingMinutes: words === 0 ? 0 : Math.max(1, Math.ceil(words / 200)),
+    };
   }
 
   destroy() {

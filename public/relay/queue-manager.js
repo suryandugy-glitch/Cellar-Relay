@@ -638,6 +638,71 @@ export class QueueManager {
     }));
   }
 
+  /**
+   * Safely import queue/history records from exportQueueAsJSON().
+   * Validates structure, skips duplicate IDs unless overwrite=true,
+   * and enforces known state-machine statuses.
+   */
+  async importQueueFromJSON(rawJson, { overwrite = false } = {}) {
+    let parsed;
+    try {
+      parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+    } catch {
+      throw new Error('Queue backup is not valid JSON.');
+    }
+    const list = Array.isArray(parsed?.submissions)
+      ? parsed.submissions
+      : Array.isArray(parsed) ? parsed : null;
+    if (!list) throw new Error('Queue JSON must contain a "submissions" array.');
+    const validStates = new Set(Object.values(SUBMISSION_STATES));
+    let imported = 0;
+    let skipped = 0;
+    for (const entry of list.slice(0, 200)) {
+      if (!entry || typeof entry !== 'object' || typeof entry.operationId !== 'string' || typeof entry.idempotencyKey !== 'string') {
+        skipped++;
+        continue;
+      }
+      const id = String(entry.id || entry.operationId).trim().slice(0, 120);
+      if (!overwrite && await this.get(id)) {
+        skipped++;
+        continue;
+      }
+      const now = new Date().toISOString();
+      const record = {
+        ...entry,
+        id,
+        operationId: entry.operationId.slice(0, 120),
+        idempotencyKey: entry.idempotencyKey.slice(0, 128),
+        status: validStates.has(entry.status) ? entry.status : SUBMISSION_STATES.QUEUED,
+        priority: ['high', 'normal', 'low'].includes(entry.priority) ? entry.priority : 'normal',
+        payload: entry.payload && typeof entry.payload === 'object' && !Array.isArray(entry.payload) ? entry.payload : {},
+        updatedAt: entry.updatedAt || now,
+        createdAt: entry.createdAt || now,
+      };
+      await this.storage.put(STORES.queue, record);
+      imported++;
+    }
+    if (imported > 0) this._emit({ type: 'imported', imported });
+    return { imported, skipped };
+  }
+
+  /**
+   * Generate a shell-escaped cURL command for reproducing a queued submission.
+   */
+  async exportCurlCommand(id) {
+    const record = await this.get(id);
+    if (!record) return null;
+    const body = JSON.stringify({
+      formId: record.formId,
+      applicationId: record.applicationId,
+      payload: record.payload,
+    });
+    const safeBody = body.replace(/'/g, "'\\''");
+    const safeKey = String(record.idempotencyKey || '').replace(/'/g, "'\\''");
+    const safeUrl = String(record.endpoint || this.endpoint).replace(/'/g, "'\\''");
+    return `curl -X POST '${safeUrl}' -H 'Content-Type: application/json' -H 'Idempotency-Key: ${safeKey}' -d '${safeBody}'`;
+  }
+
   async getStats() {
     const items = await this.getAll();
     const counts = {

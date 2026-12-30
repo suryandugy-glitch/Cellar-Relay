@@ -32,7 +32,7 @@
       <a class="r-brand" href="./relay.html" aria-label="Cellar Relay overview">
         <img src="./relay-icon.svg" width="30" height="30" alt="">
         <span>Cellar Relay</span>
-        <span class="r-brand-tag">v4.0</span>
+        <span class="r-brand-tag">v4.1</span>
       </a>
       <nav class="r-nav" id="relay-nav" aria-label="Primary navigation">
         <a href="./relay.html">Overview</a>
@@ -240,6 +240,7 @@
             </div>
             <div class="relay-actions"><button type="button" class="relay-btn relay-btn-sm relay-btn-primary"
                 id="de-ai-analyze">Analyze with AI</button><button type="button" class="relay-btn relay-btn-sm"
+                id="de-redact-btn">Scrub secrets</button><button type="button" class="relay-btn relay-btn-sm"
                 id="de-diff-toggle" hidden>Compare snapshot</button><button type="button" class="relay-btn relay-btn-sm"
                 id="de-preview-toggle">Preview</button><button type="button" class="relay-btn relay-btn-sm"
                 id="draft-editor-close">Close</button></div>
@@ -251,6 +252,12 @@
                   placeholder="Draft title"></div>
               <div class="relay-field"><label for="de-tags">Tags (comma-separated)</label><input id="de-tags"
                   type="text" placeholder="ops, urgent, notes"></div>
+            </div>
+            <div class="relay-toolbar" style="margin-bottom:10px">
+              <input type="text" id="de-find" placeholder="Find in draft…" aria-label="Find text in draft">
+              <input type="text" id="de-replace" placeholder="Replace with…" aria-label="Replacement text">
+              <button type="button" class="relay-btn relay-btn-sm" id="de-replace-btn">Replace all</button>
+              <select id="de-diff-index" hidden aria-label="Select snapshot version to compare"></select>
             </div>
             <div class="relay-field" id="de-edit-wrap"><label for="de-content">Body (supports # headings, **bold**,
                 *italic* preview)</label><textarea id="de-content" rows="6" placeholder="Write freely…"></textarea>
@@ -310,6 +317,7 @@
               backup</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-import-btn">Import backup JSON</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-export-json">Export all JSON</button>
+            <button type="button" class="relay-btn relay-btn-sm" id="rc-export-queue-json">Export queue JSON</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-export-txt">Export all TXT</button>
           </div>
         </div>
