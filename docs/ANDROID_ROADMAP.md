@@ -2,6 +2,8 @@
 
 Status: **Planned / Research only — not implemented in this MVP.**
 
+> Looking for **working Android setup options today** (installed PWA with shortcuts, Termux CLI, and Bubblewrap TWA wrapper template)? See [`docs/ANDROID_SETUP.md`](./ANDROID_SETUP.md).
+
 ## Goal
 
 Explore an optional companion Android application offering a custom `InputMethodService` (IME) keyboard built strictly with supported Android OS APIs for users in unstable connectivity environments.

@@ -1,27 +1,39 @@
 #!/usr/bin/env node
 /**
- * Cellar Relay CLI — Zero-dependency terminal utility for testing
- * any local or deployed Cellar Relay API endpoint and computing
- * canonical SHA-256 payload hashes & idempotency keys.
+ * Cellar Relay CLI (v4.0.0) — Zero-dependency terminal utility for desktop
+ * and Android Termux: idempotency keys, SHA-256 verification, AES-GCM-256
+ * encryption, offline AI draft analysis, batch submission, and health diagnostics.
  *
  * Examples:
  *   node scripts/relay-cli.mjs key
  *   node scripts/relay-cli.mjs hash '{"name":"Ada","msg":"Hi"}'
- *   node scripts/relay-cli.mjs health https://cellar-csv.vercel.app
- *   node scripts/relay-cli.mjs submit http://127.0.0.1:4173 '{"msg":"Hello"}'
- *   node scripts/relay-cli.mjs status http://127.0.0.1:4173 rlk_abc12345
+ *   node scripts/relay-cli.mjs verify '{"msg":"Hi","name":"Ada"}' <sha256>
+ *   node scripts/relay-cli.mjs encrypt "Offline note" my-strong-pass
+ *   node scripts/relay-cli.mjs decrypt '<envelopeJson>' my-strong-pass
+ *   node scripts/relay-cli.mjs analyze "URGENT server outage in sector 4. Call ops."
+ *   node scripts/relay-cli.mjs doctor https://cellar-csv.vercel.app
+ *   node scripts/relay-cli.mjs batch http://127.0.0.1:4173 payloads.json
  */
+import { readFile } from 'node:fs/promises';
 import { canonicalize, generateId, hashPayload } from '../public/relay/idempotency-manager.js';
+import { decryptText, encryptText, isVaultSupported } from '../public/relay/crypto-vault.js';
+import { analyzeDraft } from '../public/relay/relay-ai.js';
 
 const [command, arg1, arg2, arg3] = process.argv.slice(2);
 
 function usage() {
-  console.log(`Cellar Relay CLI (v2.0.0)
+  console.log(`Cellar Relay CLI (v4.0.0)
 Usage:
   key                                  Generate a valid Idempotency-Key
   hash <json>                          Compute canonical JSON + SHA-256 hash
+  verify <json> <expectedSha256>       Verify canonical payload hash integrity
+  encrypt <text> <passphrase>          Encrypt text with AES-GCM-256 + PBKDF2
+  decrypt <envelopeJson> <passphrase>  Decrypt an AES-GCM-256 envelope
+  analyze <text>                       Run 100% offline Relay Intelligence analysis
+  doctor [baseUrl]                     Inspect Node/Crypto runtime & probe health
   health [baseUrl]                     Probe GET /api/relay/health
   submit <baseUrl> <json> [key]        Send idempotent POST /api/relay/submit
+  batch <baseUrl> <file.json|.jsonl>   Submit multiple payloads with deterministic keys
   status <baseUrl> <idempotencyKey>    Lookup GET /api/relay/status?key=...`);
 }
 
@@ -38,6 +50,59 @@ async function main() {
     const payload = JSON.parse(arg1);
     console.log('canonical:', canonicalize(payload));
     console.log('sha256:   ', await hashPayload(payload));
+    return;
+  }
+
+  if (command === 'verify') {
+    if (!arg1 || !arg2) throw new Error('Usage: verify <jsonPayload> <expectedSha256>');
+    const payload = JSON.parse(arg1);
+    const actual = await hashPayload(payload);
+    const ok = actual === arg2.trim().toLowerCase();
+    console.log(JSON.stringify({ ok, expected: arg2.trim().toLowerCase(), actual }, null, 2));
+    if (!ok) process.exitCode = 1;
+    return;
+  }
+
+  if (command === 'encrypt') {
+    if (!arg1 || !arg2) throw new Error('Usage: encrypt <text> <passphrase>');
+    console.log(JSON.stringify(await encryptText(arg1, arg2), null, 2));
+    return;
+  }
+
+  if (command === 'decrypt') {
+    if (!arg1 || !arg2) throw new Error('Usage: decrypt <envelopeJson> <passphrase>');
+    const env = JSON.parse(arg1);
+    console.log(await decryptText(env, arg2));
+    return;
+  }
+
+  if (command === 'analyze') {
+    if (!arg1) throw new Error('Usage: analyze <text>');
+    console.log(JSON.stringify(analyzeDraft(arg1), null, 2));
+    return;
+  }
+
+  if (command === 'doctor') {
+    const info = {
+      cli: 'cellar-relay@4.0.0',
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      webCryptoVault: isVaultSupported(),
+      fetchAvailable: typeof globalThis.fetch === 'function',
+    };
+    if (arg1) {
+      const base = arg1.replace(/\/+$/, '');
+      const t0 = Date.now();
+      try {
+        const res = await fetch(`${base}/api/relay/health`);
+        info.health = { ok: res.ok, status: res.status, latencyMs: Date.now() - t0, body: await res.json().catch(() => null) };
+      } catch (err) {
+        info.health = { ok: false, error: err.message };
+        process.exitCode = 1;
+      }
+    }
+    console.log(JSON.stringify(info, null, 2));
     return;
   }
 
@@ -63,6 +128,27 @@ async function main() {
     });
     console.log(`HTTP ${res.status} · Idempotency-Key: ${key}`);
     console.log(await res.text());
+    return;
+  }
+
+  if (command === 'batch') {
+    if (!arg1 || !arg2) throw new Error('Usage: batch <baseUrl> <file.json|.jsonl>');
+    const base = arg1.replace(/\/+$/, '');
+    const raw = (await readFile(arg2, 'utf8')).trim();
+    const items = raw.startsWith('[') ? JSON.parse(raw) : raw.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    const results = [];
+    for (let i = 0; i < items.length; i++) {
+      const payload = items[i];
+      const digest = await hashPayload(payload);
+      const key = `rlb_${digest.slice(0, 24)}`;
+      const res = await fetch(`${base}/api/relay/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+        body: JSON.stringify({ formId: 'cli-batch', applicationId: 'relay-cli', payload }),
+      });
+      results.push({ index: i, status: res.status, ok: res.ok, idempotencyKey: key });
+    }
+    console.log(JSON.stringify({ total: items.length, succeeded: results.filter(r => r.ok).length, results }, null, 2));
     return;
   }
 

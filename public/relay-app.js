@@ -35,6 +35,9 @@ const toastEl = el('relay-toast');
 let toastTimer = null;
 let currentFilter = 'all';
 let currentSearch = '';
+let currentDraftQuery = '';
+let currentDraftTag = '';
+let currentDraftPinnedOnly = false;
 let lastSimBundle = null;
 let pendingConfirmFn = null;
 
@@ -273,11 +276,50 @@ async function refreshCounts() {
   el('stat-attention').textContent = stats.failed + stats.unknown;
 }
 
+async function renderDraftTagChips() {
+  const chipsEl = el('drafts-tag-chips');
+  if (!chipsEl) return;
+  const tags = await relay.drafts.getAllTags();
+  const chips = [
+    `<button type="button" class="relay-chip" data-draft-filter-all aria-pressed="${!currentDraftTag && !currentDraftPinnedOnly}">All</button>`,
+    `<button type="button" class="relay-chip" data-draft-filter-pinned aria-pressed="${currentDraftPinnedOnly}">★ Pinned</button>`,
+    ...tags.map(tag => `<button type="button" class="relay-chip" data-draft-tag="${escapeText(tag)}" aria-pressed="${currentDraftTag === tag}">#${escapeText(tag)}</button>`),
+  ];
+  chipsEl.innerHTML = chips.join('');
+  chipsEl.querySelector('[data-draft-filter-all]')?.addEventListener('click', () => {
+    currentDraftTag = '';
+    currentDraftPinnedOnly = false;
+    renderDrafts();
+  });
+  chipsEl.querySelector('[data-draft-filter-pinned]')?.addEventListener('click', () => {
+    currentDraftPinnedOnly = !currentDraftPinnedOnly;
+    if (currentDraftPinnedOnly) currentDraftTag = '';
+    renderDrafts();
+  });
+  chipsEl.querySelectorAll('[data-draft-tag]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentDraftTag = currentDraftTag === btn.dataset.draftTag ? '' : btn.dataset.draftTag;
+      currentDraftPinnedOnly = false;
+      renderDrafts();
+    });
+  });
+}
+
 async function renderDrafts() {
   const container = el('drafts-list');
-  const drafts = await relay.drafts.getDrafts();
+  await renderDraftTagChips();
+  const allDrafts = await relay.drafts.getDrafts();
+  const drafts = await relay.drafts.filterDrafts({
+    query: currentDraftQuery,
+    tag: currentDraftTag,
+    pinnedOnly: currentDraftPinnedOnly,
+  });
+  if (!allDrafts.length) {
+    container.innerHTML = '<div class="relay-empty">No saved drafts yet. Type in the Demo Form on Overview or click <strong>New draft</strong>.</div>';
+    return;
+  }
   if (!drafts.length) {
-    container.innerHTML = '<div class="relay-empty">No saved drafts yet. Type in the Demo Form on Overview or click <strong>New standalone draft</strong>.</div>';
+    container.innerHTML = '<div class="relay-empty">No drafts match your current search or tag filter.</div>';
     return;
   }
   container.innerHTML = drafts.map(draft => {
@@ -302,8 +344,11 @@ async function renderDrafts() {
         <div class="relay-actions">
           <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" data-draft-edit="${escapeText(draft.id)}">Edit</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-pin="${escapeText(draft.id)}">${draft.pinned ? 'Unpin' : 'Pin'}</button>
+          <button type="button" class="relay-btn relay-btn-sm" data-draft-dup="${escapeText(draft.id)}">Duplicate</button>
+          <button type="button" class="relay-btn relay-btn-sm" data-draft-autotag="${escapeText(draft.id)}">Auto-tag</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-restore="${escapeText(draft.id)}">Restore to demo</button>
           ${Array.isArray(draft.versions) && draft.versions.length ? `<button type="button" class="relay-btn relay-btn-sm" data-draft-undo="${escapeText(draft.id)}">Revert previous</button>` : ''}
+          <button type="button" class="relay-btn relay-btn-sm" data-draft-md="${escapeText(draft.id)}">Export MD</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-txt="${escapeText(draft.id)}">Export TXT</button>
           <button type="button" class="relay-btn relay-btn-sm relay-btn-danger" data-draft-delete="${escapeText(draft.id)}">Delete</button>
         </div>
@@ -319,6 +364,26 @@ async function renderDrafts() {
       const updated = await relay.toggleDraftPin(btn.dataset.draftPin);
       await refreshAll();
       showToast(updated?.pinned ? 'Draft pinned to top.' : 'Draft unpinned.');
+    });
+  });
+  container.querySelectorAll('[data-draft-dup]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const copy = await relay.duplicateDraft(btn.dataset.draftDup);
+      await refreshAll();
+      if (copy) showToast(`Duplicated draft as "${copy.title}".`);
+    });
+  });
+  container.querySelectorAll('[data-draft-autotag]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const res = await relay.autoTagDraft(btn.dataset.draftAutotag);
+      await refreshAll();
+      showToast(res?.addedTags?.length ? `Added tags: ${res.addedTags.map(t => '#' + t).join(' ')}` : 'No new tags detected locally.');
+    });
+  });
+  container.querySelectorAll('[data-draft-md]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const draft = await relay.drafts.getDraft(btn.dataset.draftMd);
+      if (draft) downloadFile(`relay-draft-${draft.id}.md`, relay.drafts.exportDraftAsMarkdown(draft), 'text/markdown;charset=utf-8');
     });
   });
   container.querySelectorAll('[data-draft-restore]').forEach(btn => {
@@ -374,11 +439,19 @@ async function openDraftEditor(draftId) {
   if (!draft) return;
   el('de-id').value = draft.id;
   el('de-title').value = draft.title || '';
+  if (el('de-tags')) el('de-tags').value = Array.isArray(draft.tags) ? draft.tags.join(', ') : '';
   el('de-content').value = draft.fields?.message || draft.fields?.body || Object.values(draft.fields || {}).join('\n');
   el('draft-editor-title').textContent = `Edit: ${draft.title}`;
   el('de-edit-wrap').hidden = false;
   el('de-preview-box').hidden = true;
   el('de-preview-toggle').textContent = 'Preview';
+  if (el('de-diff-box')) el('de-diff-box').hidden = true;
+  const diffToggle = el('de-diff-toggle');
+  if (diffToggle) {
+    const hasVersions = Array.isArray(draft.versions) && draft.versions.length > 0;
+    diffToggle.hidden = !hasVersions;
+    diffToggle.textContent = 'Compare snapshot';
+  }
   updateDraftMetrics();
   el('draft-editor-card').hidden = false;
   el('de-content').focus();
@@ -545,7 +618,14 @@ async function renderQueue() {
 
 async function renderRecovery() {
   const container = el('recovery-list');
-  const entries = await relay.recovery.listEntries({ query: currentSearch, filter: currentFilter });
+  const statsLine = el('rc-stats-line');
+  const [entries, stats] = await Promise.all([
+    relay.recovery.listEntries({ query: currentSearch, filter: currentFilter }),
+    relay.recovery.getStats(),
+  ]);
+  if (statsLine) {
+    statsLine.textContent = `${stats.totalDrafts} draft${stats.totalDrafts === 1 ? '' : 's'} (${stats.pinnedDrafts} pinned) · ${stats.totalVersions} snapshot${stats.totalVersions === 1 ? '' : 's'} · ${stats.totalWords} words · ${stats.uniqueTags} tag${stats.uniqueTags === 1 ? '' : 's'} · ${stats.queue.total} submission${stats.queue.total === 1 ? '' : 's'}`;
+  }
   if (!entries.length) {
     container.innerHTML = '<div class="relay-empty">No matching drafts or submissions found.</div>';
     return;
@@ -722,15 +802,48 @@ async function init() {
     event.preventDefault();
     const id = el('de-id').value;
     if (!id) return;
-    await relay.drafts.saveDraft({
+    const rawTags = el('de-tags')?.value || '';
+    const parsedTags = rawTags.split(/[,\s]+/).map(t => t.replace(/^#/, '').trim()).filter(Boolean);
+    const updated = await relay.drafts.saveDraft({
       formId: 'standalone',
       draftId: id,
       title: el('de-title').value,
       fields: { body: el('de-content').value },
+      tags: parsedTags,
       explicit: true,
     });
+    const diffToggle = el('de-diff-toggle');
+    if (diffToggle) diffToggle.hidden = !(Array.isArray(updated?.versions) && updated.versions.length > 0);
     showToast('Draft saved locally.');
     await refreshAll();
+  });
+  el('drafts-search')?.addEventListener('input', event => {
+    currentDraftQuery = event.target.value;
+    renderDrafts();
+  });
+  el('de-diff-toggle')?.addEventListener('click', async () => {
+    const id = el('de-id').value;
+    const box = el('de-diff-box');
+    if (!id || !box) return;
+    if (!box.hidden) {
+      box.hidden = true;
+      el('de-diff-toggle').textContent = 'Compare snapshot';
+      return;
+    }
+    const diff = await relay.getDraftVersionDiff(id, 0);
+    if (!diff) {
+      showToast('No previous snapshot to compare yet.');
+      return;
+    }
+    const summary = `<div class="r-small r-muted" style="grid-column:1/-1;margin-bottom:4px">Comparing current draft against snapshot from ${escapeText(formatTime(diff.versionAt))} · <strong>+${diff.added}</strong> added · <strong>-${diff.removed}</strong> removed · ${diff.unchanged} unchanged</div>`;
+    const body = diff.lines.map(l => {
+      const cls = l.type === 'added' ? 'r-diff-ok' : l.type === 'removed' ? 'r-diff-bad' : 'r-diff-same';
+      const prefix = l.type === 'added' ? '+ ' : l.type === 'removed' ? '- ' : '  ';
+      return `<div class="${cls}" style="grid-column:1/-1;font-family:var(--r-mono,monospace);font-size:0.8rem;white-space:pre-wrap;padding:2px 6px;border-radius:4px">${escapeText(prefix + l.text)}</div>`;
+    }).join('');
+    box.innerHTML = summary + body;
+    box.hidden = false;
+    el('de-diff-toggle').textContent = 'Hide diff';
   });
   el('de-restore-to-demo').addEventListener('click', () => {
     const id = el('de-id').value;
@@ -761,6 +874,48 @@ async function init() {
   el('rc-export-json').addEventListener('click', exportJson);
   el('rc-export-txt').addEventListener('click', exportTxt);
 
+  // Encrypted backup drawer (.relay-enc.json)
+  el('rc-enc-toggle')?.addEventListener('click', () => {
+    const drawer = el('rc-enc-drawer');
+    if (drawer) drawer.hidden = !drawer.hidden;
+  });
+  el('rc-enc-close')?.addEventListener('click', () => {
+    if (el('rc-enc-drawer')) el('rc-enc-drawer').hidden = true;
+  });
+  el('rc-enc-export')?.addEventListener('click', async () => {
+    const pass = el('rc-enc-pass')?.value || '';
+    try {
+      const payload = await relay.exportEncryptedBackup(pass);
+      downloadFile('cellar-relay-backup.relay-enc.json', payload, 'application/json');
+      if (el('rc-enc-status')) el('rc-enc-status').textContent = 'Encrypted backup downloaded (AES-GCM-256 + PBKDF2).';
+      showToast('Encrypted backup downloaded.');
+    } catch (error) {
+      if (el('rc-enc-status')) el('rc-enc-status').textContent = error.message;
+    }
+  });
+  el('rc-enc-import-btn')?.addEventListener('click', () => {
+    const pass = el('rc-enc-pass')?.value || '';
+    if (pass.length < 6) {
+      if (el('rc-enc-status')) el('rc-enc-status').textContent = 'Enter the backup passphrase (min 6 characters) before choosing a file.';
+      return;
+    }
+    el('rc-enc-import-input')?.click();
+  });
+  el('rc-enc-import-input')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = await relay.importEncryptedBackup(text, el('rc-enc-pass').value);
+      if (el('rc-enc-status')) el('rc-enc-status').textContent = `Decrypted & imported ${res.imported} draft(s), skipped ${res.skipped}.`;
+      await refreshAll();
+      showToast(`Encrypted backup imported: ${res.imported} draft(s).`);
+    } catch (error) {
+      if (el('rc-enc-status')) el('rc-enc-status').textContent = `Decrypt failed: ${error.message}`;
+    }
+  });
+
   el('queue-retry-failed-btn')?.addEventListener('click', async () => {
     const items = await relay.queue.getAll();
     const failed = items.filter(i => i.status === SUBMISSION_STATES.FAILED);
@@ -768,6 +923,16 @@ async function init() {
     for (const item of failed) await relay.queue.manualRetry(item.id);
     await refreshAll();
     showToast(`Retried ${failed.length} failed item(s).`);
+  });
+  el('queue-verify-unknown-btn')?.addEventListener('click', async () => {
+    const res = await relay.verifyAllUnknown();
+    await refreshAll();
+    showToast(res.checked ? `Checked ${res.checked} unknown item(s) — ${res.verified} verified delivered.` : 'No STATUS_UNKNOWN items to verify.');
+  });
+  el('queue-prune-stale-btn')?.addEventListener('click', async () => {
+    const removed = await relay.pruneStaleQueue(30);
+    await refreshAll();
+    showToast(removed ? `Pruned ${removed} completed record(s) older than 30 days.` : 'No completed records older than 30 days.');
   });
 
   // AES-GCM-256 Client-Side Encryption Vault
@@ -1293,6 +1458,28 @@ async function init() {
     log.insertAdjacentHTML('beforeend', `<div class="r-chat-msg r-chat-ai">${escapeText(replyObj.reply)}</div>`);
     log.scrollTop = log.scrollHeight;
   });
+
+  // Handle incoming Android / Desktop Web Share Target (?title=...&text=...&url=...)
+  const params = new URLSearchParams(window.location.search);
+  const sharedTitle = params.get('title') || '';
+  const sharedText = params.get('text') || '';
+  const sharedUrl = params.get('url') || '';
+  if (sharedTitle || sharedText || sharedUrl) {
+    const combinedBody = [sharedText, sharedUrl].filter(Boolean).join('\n\n');
+    const created = await relay.drafts.createNewDraft({
+      formId: 'shared-inbox',
+      title: sharedTitle || 'Shared Draft',
+      fields: { body: combinedBody },
+    });
+    if (window.history?.replaceState) {
+      window.history.replaceState({}, '', `${window.location.pathname}#drafts`);
+    }
+    activateTab('drafts', false);
+    await refreshAll();
+    if (created) openDraftEditor(created.id);
+    showToast('Saved shared content locally as an offline draft.');
+    return;
+  }
 
   const initialHash = window.location.hash.slice(1);
   if (initialHash) activateTab(initialHash, false);

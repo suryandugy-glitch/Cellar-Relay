@@ -541,6 +541,103 @@ export class QueueManager {
     return removed;
   }
 
+  /**
+   * Update the payload of a FAILED submission and requeue it with a fresh
+   * idempotency key and canonical SHA-256 hash to avoid 409 payload conflicts.
+   */
+  async editAndRequeue(id, updatedPayload, { safeToRetry = undefined, priority = undefined } = {}) {
+    const record = await this.get(id);
+    if (!record) return null;
+    if (record.status !== SUBMISSION_STATES.FAILED) {
+      throw new Error(`Only FAILED submissions can be edited and requeued (current status: ${record.status}).`);
+    }
+    if (!updatedPayload || typeof updatedPayload !== 'object' || Array.isArray(updatedPayload)) {
+      throw new Error('Updated payload must be a plain object.');
+    }
+    const bundle = await this.idempotency.createKeyBundle(record.formId, updatedPayload);
+    const updated = transitionSubmission(record, SUBMISSION_STATES.QUEUED, {
+      payload: structuredClone(updatedPayload),
+      payloadHash: bundle.payloadHash,
+      idempotencyKey: bundle.idempotencyKey,
+      retryCount: 0,
+      nextRetryAt: null,
+      lastError: 'Payload edited; requeued with a new idempotency key.',
+      safeToRetry: safeToRetry !== undefined ? Boolean(safeToRetry) : record.safeToRetry,
+      priority: ['high', 'normal', 'low'].includes(priority) ? priority : (record.priority || 'normal'),
+      reason: 'edited-and-requeued',
+    });
+    await this.storage.put(STORES.queue, updated);
+    this._emit({ type: 'queued', record: updated });
+    return updated;
+  }
+
+  /**
+   * Batch-verify every STATUS_UNKNOWN operation against /api/relay/status.
+   */
+  async verifyAllUnknown() {
+    const items = await this.getAll();
+    const unknowns = items.filter(i => i.status === SUBMISSION_STATES.STATUS_UNKNOWN);
+    const results = [];
+    for (const item of unknowns) {
+      results.push({ id: item.id, ...(await this.verifyStatus(item.id)) });
+    }
+    return {
+      checked: unknowns.length,
+      verified: results.filter(r => r.found).length,
+      results,
+    };
+  }
+
+  /**
+   * Export queue & delivery records as portable JSON.
+   */
+  async exportQueueAsJSON() {
+    const items = await this.getAll();
+    return JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      product: 'Cellar Relay',
+      kind: 'queue-backup',
+      count: items.length,
+      submissions: items,
+    }, null, 2);
+  }
+
+  /**
+   * Remove only terminal (DELIVERED/CANCELLED) records older than maxAgeDays.
+   */
+  async pruneStale(maxAgeDays = 30, now = Date.now()) {
+    const maxAgeMs = Math.max(1, Number(maxAgeDays) || 30) * 86400000;
+    const items = await this.getAll();
+    let removed = 0;
+    for (const item of items) {
+      const isTerminal = item.status === SUBMISSION_STATES.DELIVERED || item.status === SUBMISSION_STATES.CANCELLED;
+      if (!isTerminal) continue;
+      const age = now - Date.parse(item.updatedAt || item.createdAt || 0);
+      if (age > maxAgeMs) {
+        await this.storage.delete(STORES.queue, item.id);
+        removed++;
+      }
+    }
+    if (removed > 0) this._emit({ type: 'pruned-stale', removed });
+    return removed;
+  }
+
+  /**
+   * Return normalized state-transition audit log for a submission record.
+   */
+  async getAuditTimeline(id) {
+    const record = await this.get(id);
+    if (!record) return [];
+    const transitions = Array.isArray(record.transitions) ? record.transitions : [];
+    return transitions.map((step, idx) => ({
+      index: idx + 1,
+      from: step.from || null,
+      to: step.to || record.status,
+      at: step.at || record.updatedAt || record.createdAt,
+      reason: step.reason || '',
+    }));
+  }
+
   async getStats() {
     const items = await this.getAll();
     const counts = {
