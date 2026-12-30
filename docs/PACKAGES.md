@@ -1,6 +1,6 @@
 # Cellar Relay — Working Packages, Modules & Runtime Registry
 
-Cellar Relay (`cellar-relay@4.2.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
+Cellar Relay (`cellar-relay@5.0.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
 
 ---
 
@@ -106,6 +106,7 @@ All modules are standard ES Modules (`.js`) with TypeScript definitions in [`pub
 | `CELLAR_SUPABASE_SERVICE_ROLE_KEY` | `server/relay-store.mjs` | Server-only key (never expose to browsers) |
 | `CELLAR_RELAY_TABLE` | `server/relay-store.mjs` | Optional table override (default: `relay_submissions`) |
 | `CELLAR_RELAY_ALLOWED_ORIGINS` | `api/relay/submit.mjs`, `api/relay/ai.mjs` | Comma-separated CORS allowlist (blank = same-origin only) |
+| `ANTHROPIC_API_KEY` | `api/relay/ai.mjs` | Optional opt-in cloud Q&A via Anthropic Claude |
 | `OPENROUTER_API_KEY` | `api/relay/ai.mjs` | Optional opt-in cloud Q&A via OpenRouter |
 | `AI_GATEWAY_API_KEY` | `api/relay/ai.mjs` | Optional opt-in cloud Q&A via Vercel AI Gateway |
 | `CELLAR_RELAY_AI_MODEL` | `api/relay/ai.mjs` | Optional model override (default: `openrouter/free` or `openai/gpt-4o-mini`) |

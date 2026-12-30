@@ -116,4 +116,29 @@ test('/api/relay/ai validates requests, uses honest local-fallback without keys,
   assert.equal(cloudRes.statusCode, 200);
   assert.equal(cloudRes.json().mode, 'cloud');
   assert.equal(cloudRes.json().provider, 'openrouter');
+
+  // Anthropic Claude Messages API provider test (opt-in ANTHROPIC_API_KEY)
+  let capturedUrl = '';
+  let capturedHeaders = null;
+  const claudeHandler = buildAiHandler({
+    env: { ANTHROPIC_API_KEY: 'test-anthropic-key' },
+    rateLimiter: createRateLimiter({ maxRequests: 10, windowMs: 60000 }),
+    fetchImpl: async (url, init) => {
+      capturedUrl = url;
+      capturedHeaders = init.headers;
+      return {
+        ok: true,
+        json: async () => ({ content: [{ type: 'text', text: 'Mock Claude reply about STATUS_UNKNOWN.' }] }),
+      };
+    },
+  });
+  const claudeRes = makeRes();
+  await claudeHandler({ method: 'POST', headers: {}, body: { question: 'What is STATUS_UNKNOWN?' } }, claudeRes);
+  assert.equal(capturedUrl, 'https://api.anthropic.com/v1/messages');
+  assert.equal(capturedHeaders['x-api-key'], 'test-anthropic-key');
+  assert.equal(capturedHeaders['anthropic-version'], '2023-06-01');
+  assert.equal(claudeRes.statusCode, 200);
+  assert.equal(claudeRes.json().mode, 'cloud');
+  assert.equal(claudeRes.json().provider, 'anthropic');
+  assert.match(claudeRes.json().reply, /Claude reply/);
 });

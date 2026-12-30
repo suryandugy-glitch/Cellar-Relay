@@ -2,6 +2,14 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [5.0.0] — 2026-12-31
+
+### Added
+- **Anthropic Claude Provider Support (`api/relay/ai.mjs`):** Added first-class optional opt-in **Claude (`ANTHROPIC_API_KEY`, default `claude-sonnet-4-20250514`)** via `https://api.anthropic.com/v1/messages` alongside OpenRouter and Vercel AI Gateway — strictly server-side, rate-limited, and honestly falling back to `mode: "local-fallback"` when unconfigured. Tested with mocked fetch in `tests/relay-ai.test.mjs`.
+- **Ecosystem & AI Assistant Guides:** Added `docs/ECOSYSTEM.md` (verified sibling GitHub repositories under `suryandugy-glitch` & integration patterns) and `CLAUDE.md` (repository instructions, invariants & verification commands for Claude Code / AI coding assistants).
+- **Production Integration:** Synced with `Cellar-Studio` (`cellar-csv.vercel.app`) including live Guard verdict handoff and Contact form auto-save.
+- **PWA & Specs:** Bumped Service Worker to `cellar-relay-shell-v15` and synced `package.json`, `api/relay/health.mjs`, `relay-app.html`, `exportDiagnostics()`, `scripts/relay-cli.mjs`, `openapi.yaml`, `.env.example`, `docs/DEPLOYMENT.md`, `docs/PACKAGES.md`, and `README.md` to **`5.0.0`**.
+
 ## [4.2.0] — 2026-12-31
 
 ### Added

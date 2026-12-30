@@ -128,7 +128,7 @@ test('full end-to-end HTTP server + CellarRelay SDK lifecycle', async () => {
     const diagText = await relay.exportDiagnostics();
     assert.doesNotMatch(diagText, new RegExp(secretMarker), 'Diagnostics must NEVER leak draft contents');
     const diag = JSON.parse(diagText);
-    assert.equal(diag.version, '4.2.0');
+    assert.equal(diag.version, '5.0.0');
     assert.equal(diag.counts.pinnedDrafts, 1);
 
     // 9. Method guards & malformed JSON
