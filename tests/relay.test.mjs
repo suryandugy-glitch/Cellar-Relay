@@ -207,3 +207,22 @@ test('network monitor reports online and offline transitions', async () => {
   assert.equal((await monitor.probe('f2')).status, NETWORK_STATES.OFFLINE);
   monitor.stop();
 });
+
+test('draft version history keeps rolling snapshots and restores previous version', async () => {
+  const storage = new MemoryStorageAdapter();
+  const drafts = new DraftManager(storage, { maxVersions: 3 });
+
+  const v1 = await drafts.saveDraft({ formId: 'notes', draftId: 'draft:notes', fields: { message: 'Version 1' }, explicit: true });
+  assert.equal(v1.versions.length, 0);
+
+  const v2 = await drafts.saveDraft({ formId: 'notes', draftId: 'draft:notes', fields: { message: 'Version 2' }, explicit: true });
+  assert.equal(v2.versions.length, 1);
+  assert.equal(v2.versions[0].fields.message, 'Version 1');
+
+  const v3 = await drafts.saveDraft({ formId: 'notes', draftId: 'draft:notes', fields: { message: 'Version 3' }, explicit: true });
+  assert.equal(v3.versions.length, 2);
+
+  const reverted = await drafts.restoreVersion('draft:notes', 0);
+  assert.equal(reverted.fields.message, 'Version 2');
+  assert.equal(reverted.versions[0].fields.message, 'Version 3');
+});
