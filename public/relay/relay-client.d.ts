@@ -62,6 +62,7 @@ export interface DraftRecord {
   updatedAt: string;
   savedExplicitly: boolean;
   pinned?: boolean;
+  archived?: boolean;
   tags?: string[];
   versions?: Array<{ at: string; title: string; fields: Record<string, string> }>;
 }
@@ -208,7 +209,7 @@ export declare class CellarRelay {
   duplicateDraft(draftId: string): Promise<DraftRecord | null>;
   updateDraftTags(draftId: string, tags: string[] | string): Promise<DraftRecord | null>;
   getDraftTags(): Promise<string[]>;
-  filterDrafts(options?: { query?: string; tag?: string; pinnedOnly?: boolean }): Promise<DraftRecord[]>;
+  filterDrafts(options?: { query?: string; tag?: string; pinnedOnly?: boolean; archivedOnly?: boolean; includeArchived?: boolean }): Promise<DraftRecord[]>;
   getDraftVersionDiff(draftId: string, versionIndex?: number): Promise<DraftVersionDiff | null>;
   exportEncryptedBackup(passphrase: string): Promise<string>;
   importEncryptedBackup(rawJson: string | Record<string, unknown>, passphrase: string, options?: { overwrite?: boolean }): Promise<{ imported: number; skipped: number }>;
@@ -218,6 +219,11 @@ export declare class CellarRelay {
   bulkDeleteDrafts(ids: string[]): Promise<number>;
   verifyAllUnknown(): Promise<{ checked: number; verified: number; results: Array<Record<string, unknown>> }>;
   pruneStaleQueue(maxAgeDays?: number): Promise<number>;
+  archiveDraft(draftId: string, archived?: boolean): Promise<DraftRecord | null>;
+  unarchiveDraft(draftId: string): Promise<DraftRecord | null>;
+  findAndReplaceInDraft(draftId: string, search: string, replacement?: string, options?: { caseSensitive?: boolean; replaceAll?: boolean }): Promise<{ draft: DraftRecord; count: number } | null>;
+  importQueueJSON(rawJson: string | Record<string, unknown>, options?: { overwrite?: boolean }): Promise<{ imported: number; skipped: number }>;
+  exportQueueCurl(operationId: string): Promise<string | null>;
   exportDiagnostics(): Promise<string>;
   destroy(): void;
 }

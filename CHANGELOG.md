@@ -2,6 +2,15 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [4.1.0] — 2026-12-31
+
+### Added
+- **Draft Find & Replace, Archive/Unarchive & Snapshot Picker (`draft-manager.js`):** Added safe literal `findAndReplace()` (auto-saves snapshot before replacing), `archiveDraft()` / `unarchiveDraft()`, `getDraftWordCount()`, editor Find & Replace toolbar, **Archived** filter chip, and a dropdown to diff against *any* saved snapshot (1–5).
+- **Local Secret Redactor (`relay-ai.js`):** Added `redactSensitiveText()` and a **Scrub secrets** button in the Draft Editor to replace API keys, Bearer/JWT tokens, private keys, card numbers, and inline passwords with `[REDACTED:<kind>]` locally before saving/sharing.
+- **Queue Portability & cURL Export (`queue-manager.js`):** Added `importQueueFromJSON()` (validated structure, duplicate skipping/overwrite), shell-escaped `exportCurlCommand()`, and **Export queue JSON** in Recovery Center.
+- **Command Palette Power Actions:** Added quick jumps for **Verify all `STATUS_UNKNOWN` items**, **Prune completed (30d+)**, **View archived drafts**, and **Encrypted backup drawer**.
+- **Tests & PWA:** Added `tests/relay-v41.test.mjs`, bumped Service Worker to `cellar-relay-shell-v13`, and synced `package.json`, `openapi.yaml`, `relay-app.html`, and `exportDiagnostics()` to `4.1.0`.
+
 ## [4.0.0] — 2026-12-30
 
 ### Added

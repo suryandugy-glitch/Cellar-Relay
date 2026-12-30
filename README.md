@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/suryandugy-glitch/Cellar-Relay/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/suryandugy-glitch/Cellar-Relay/ci.yml?branch=main&style=flat-square&label=CI&color=10b981" alt="CI status"></a>
-  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/version-v4.0.0-06b6d4?style=flat-square" alt="Version v4.0.0"></a>
+  <a href="https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v4.1.0"><img src="https://img.shields.io/badge/version-v4.1.0-06b6d4?style=flat-square" alt="Version v4.1.0"></a>
   <img src="https://img.shields.io/badge/dependencies-zero-10b981?style=flat-square" alt="Zero runtime dependencies">
   <img src="https://img.shields.io/badge/storage-IndexedDB-0f172a?style=flat-square" alt="IndexedDB local-first storage">
   <img src="https://img.shields.io/badge/license-MIT-334155?style=flat-square" alt="MIT License">
@@ -42,7 +42,7 @@ People on unstable mobile, rural, or congested Wi-Fi connections constantly lose
 
 ---
 
-## Highlights (v4.0.0)
+## Highlights (v4.1.0)
 
 - **Standalone 4-Theme Design System:** Independent **Dark**, **Midnight**, **Light**, and **Minimal** UI with animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, live pulsing beacon, `prefers-reduced-motion` support, and full **Bad-Network Mode** animation suppression.
 - **8-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, search, tag filter chips, pin/star, duplicate, **AI auto-tag**, editable tags, merge/bulk ops, live word/read count, safe Markdown preview, **per-draft `.md` & `.txt` export**, 5-version undo + line-level snapshot diff), Queue (priority `high`/`normal`/`low`, Retry all failed, **Verify all unknown**, **Prune 30d+**, edit & requeue, audit timeline, Copy key/cURL, CSV export, Clear completed), Recovery Center (search, filters, live workspace stats, JSON/MD/TXT export & import, **AES-GCM-256 encrypted `.relay-enc.json` backups**), Network Simulator (8 presets + conflict diff + 5-item stress batch), Settings (AES-GCM-256 encryption vault, persistence request, privacy-safe diagnostics export, wipe local data), Developer SDK (live retry backoff calculator + key/hash tools), and **AI Assistant** (100% local on-device summarizer, auto-title/tags, priority classifier, leak scanner, failure triage, plus opt-in Q&A).
@@ -126,7 +126,7 @@ Full API reference & TypeScript definitions: [`docs/SDK.md`](docs/SDK.md) · [`p
 | [`docs/PACKAGES.md`](docs/PACKAGES.md) | Complete registry of working modules, API endpoints, CLI, PWA, tests & env vars |
 | [`docs/ANDROID_SETUP.md`](docs/ANDROID_SETUP.md) | Working Android setup (PWA + shortcuts, Termux CLI, Bubblewrap TWA wrapper template) |
 | [`docs/ANDROID_ROADMAP.md`](docs/ANDROID_ROADMAP.md) | Future optional Android IME keyboard feasibility & guardrails |
-| [`CHANGELOG.md`](CHANGELOG.md) | Version history (`v0.1.0` → `v4.0.0`) |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history (`v0.1.0` → `v4.1.0`) |
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Community Code of Conduct (Contributor Covenant 2.1) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor setup & PR guidelines |
 | [`SECURITY.md`](SECURITY.md) | Vulnerability reporting & security boundaries |

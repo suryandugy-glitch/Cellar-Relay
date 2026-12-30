@@ -1,6 +1,6 @@
 # Cellar Relay — Working Packages, Modules & Runtime Registry
 
-Cellar Relay (`cellar-relay@4.0.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
+Cellar Relay (`cellar-relay@4.1.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
 
 ---
 
@@ -91,6 +91,9 @@ All modules are standard ES Modules (`.js`) with TypeScript definitions in [`pub
 | [`tests/relay-ai.test.mjs`](../tests/relay-ai.test.mjs) | On-device AI engine, secret leak guard privacy, failure triage, `/api/relay/ai` fallback |
 | [`tests/relay-v32.test.mjs`](../tests/relay-v32.test.mjs) | Draft duplicate/tags/search/diff, `.relay-enc.json` encrypted backups, `editAndRequeue` |
 | [`tests/relay-v4.test.mjs`](../tests/relay-v4.test.mjs) | Draft MD/auto-tag/bulk/merge, `verifyAllUnknown`, `pruneStale`, audit timeline, CLI v4 (`verify`/`encrypt`/`decrypt`/`analyze`/`doctor`), Web Share Target & `android/` templates |
+| [`tests/relay-checks.test.mjs`](../tests/relay-checks.test.mjs) | DOM wiring, SW precache, TS parity, simulator presets, camelCase sensitive-field exclusion, live CLI batch replay |
+| [`tests/relay-deep.test.mjs`](../tests/relay-deep.test.mjs) | Storage adapter, `Retry-After` HTTP-date/negative guard, idempotency bounds, vault corruption, AI edge cases, CSP/MV3 invariants, doc links |
+| [`tests/relay-v41.test.mjs`](../tests/relay-v41.test.mjs) | Draft archive/unarchive, literal find & replace, word count, queue JSON import, shell-escaped cURL export, local secret redactor |
 
 ---
 
