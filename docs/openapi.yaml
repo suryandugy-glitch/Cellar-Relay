@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Cellar Relay API
-  version: 4.1.0
+  version: 4.2.0
   description: >
     Idempotent submission, status verification, and connectivity probe endpoints
     for Cellar Relay. Supports durable PostgreSQL storage via Supabase or clearly

@@ -1,6 +1,6 @@
 # Cellar Relay — Working Packages, Modules & Runtime Registry
 
-Cellar Relay (`cellar-relay@4.1.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
+Cellar Relay (`cellar-relay@4.2.0`, MIT License) ships with **zero runtime dependencies** and **zero devDependencies** — every feature runs directly on standard browser Web APIs and built-in Node.js modules.
 
 ---
 
@@ -70,7 +70,7 @@ All modules are standard ES Modules (`.js`) with TypeScript definitions in [`pub
 | Path | Command / Usage | Status |
 | --- | --- | --- |
 | [`scripts/dev-server.mjs`](../scripts/dev-server.mjs) | `npm run dev` → `http://127.0.0.1:4173` | ✅ Working (local static + `/api/relay/*`) |
-| [`scripts/relay-cli.mjs`](../scripts/relay-cli.mjs) | `npm run cli -- key\|hash\|verify\|encrypt\|decrypt\|analyze\|doctor\|health\|submit\|batch\|status` | ✅ Working (desktop & Android Termux) |
+| [`scripts/relay-cli.mjs`](../scripts/relay-cli.mjs) | `npm run cli -- key\|hash\|verify\|encrypt\|decrypt\|redact\|analyze\|inspect\|doctor\|health\|submit\|batch\|status` | ✅ Working (desktop & Android Termux) |
 | [`android/`](../android/) | `twa-manifest.template.json` & `assetlinks.json.template` | 🛠️ Bubblewrap / Android Studio template |
 | [`extensions/cellar-relay/`](../extensions/cellar-relay/) | Chrome/Edge MV3 unpacked extension | 🧪 Phase 2 desktop prototype |
 | Android PWA | Install `https://cellar-csv.vercel.app/relay-app.html` | ✅ Working ([`ANDROID_SETUP.md`](./ANDROID_SETUP.md)) |
@@ -94,6 +94,7 @@ All modules are standard ES Modules (`.js`) with TypeScript definitions in [`pub
 | [`tests/relay-checks.test.mjs`](../tests/relay-checks.test.mjs) | DOM wiring, SW precache, TS parity, simulator presets, camelCase sensitive-field exclusion, live CLI batch replay |
 | [`tests/relay-deep.test.mjs`](../tests/relay-deep.test.mjs) | Storage adapter, `Retry-After` HTTP-date/negative guard, idempotency bounds, vault corruption, AI edge cases, CSP/MV3 invariants, doc links |
 | [`tests/relay-v41.test.mjs`](../tests/relay-v41.test.mjs) | Draft archive/unarchive, literal find & replace, word count, queue JSON import, shell-escaped cURL export, local secret redactor |
+| [`tests/relay-v42.test.mjs`](../tests/relay-v42.test.mjs) | Draft rename, single JSON export, whitespace cleanup, storage breakdown, enriched `/api/relay/health`, CLI `redact` & `inspect` |
 
 ---
 

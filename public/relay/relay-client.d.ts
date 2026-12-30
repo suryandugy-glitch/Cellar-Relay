@@ -224,6 +224,9 @@ export declare class CellarRelay {
   findAndReplaceInDraft(draftId: string, search: string, replacement?: string, options?: { caseSensitive?: boolean; replaceAll?: boolean }): Promise<{ draft: DraftRecord; count: number } | null>;
   importQueueJSON(rawJson: string | Record<string, unknown>, options?: { overwrite?: boolean }): Promise<{ imported: number; skipped: number }>;
   exportQueueCurl(operationId: string): Promise<string | null>;
+  renameDraft(draftId: string, newTitle: string): Promise<DraftRecord | null>;
+  cleanupDraftWhitespace(draftId: string): Promise<{ draft: DraftRecord; changed: boolean } | null>;
+  getDraftStorageBreakdown(): Promise<{ totalDrafts: number; totalBytes: number; items: Array<{ id: string; title: string; formId: string; bytes: number; versions: number; archived: boolean }> }>;
   exportDiagnostics(): Promise<string>;
   destroy(): void;
 }

@@ -17,19 +17,21 @@
 import { readFile } from 'node:fs/promises';
 import { canonicalize, generateId, hashPayload } from '../public/relay/idempotency-manager.js';
 import { decryptText, encryptText, isVaultSupported } from '../public/relay/crypto-vault.js';
-import { analyzeDraft } from '../public/relay/relay-ai.js';
+import { analyzeDraft, redactSensitiveText } from '../public/relay/relay-ai.js';
 
 const [command, arg1, arg2, arg3] = process.argv.slice(2);
 
 function usage() {
-  console.log(`Cellar Relay CLI (v4.0.0)
+  console.log(`Cellar Relay CLI (v4.2.0)
 Usage:
   key                                  Generate a valid Idempotency-Key
   hash <json>                          Compute canonical JSON + SHA-256 hash
   verify <json> <expectedSha256>       Verify canonical payload hash integrity
   encrypt <text> <passphrase>          Encrypt text with AES-GCM-256 + PBKDF2
   decrypt <envelopeJson> <passphrase>  Decrypt an AES-GCM-256 envelope
+  redact <text>                        Scrub secrets/API keys/cards locally
   analyze <text>                       Run 100% offline Relay Intelligence analysis
+  inspect <backup.json>                Show metadata-only summary of backup file
   doctor [baseUrl]                     Inspect Node/Crypto runtime & probe health
   health [baseUrl]                     Probe GET /api/relay/health
   submit <baseUrl> <json> [key]        Send idempotent POST /api/relay/submit
@@ -76,6 +78,32 @@ async function main() {
     return;
   }
 
+  if (command === 'redact') {
+    if (!arg1) throw new Error('Usage: redact <text>');
+    console.log(JSON.stringify(redactSensitiveText(arg1), null, 2));
+    return;
+  }
+
+  if (command === 'inspect') {
+    if (!arg1) throw new Error('Usage: inspect <backup.json>');
+    const raw = await readFile(arg1, 'utf8');
+    const parsed = JSON.parse(raw);
+    const isEncrypted = parsed?.format === 'cellar-relay-encrypted-backup' || parsed?.alg === 'AES-GCM-256';
+    const drafts = Array.isArray(parsed?.drafts) ? parsed.drafts : [];
+    const submissions = Array.isArray(parsed?.submissions) ? parsed.submissions : [];
+    const tagSet = new Set();
+    drafts.forEach(d => Array.isArray(d?.tags) && d.tags.forEach(t => tagSet.add(String(t))));
+    console.log(JSON.stringify({
+      fileBytes: Buffer.byteLength(raw, 'utf8'),
+      encrypted: isEncrypted,
+      format: parsed?.format || parsed?.kind || 'standard-backup',
+      draftCount: drafts.length,
+      submissionCount: submissions.length,
+      uniqueTags: Array.from(tagSet).sort(),
+    }, null, 2));
+    return;
+  }
+
   if (command === 'analyze') {
     if (!arg1) throw new Error('Usage: analyze <text>');
     console.log(JSON.stringify(analyzeDraft(arg1), null, 2));
@@ -84,7 +112,7 @@ async function main() {
 
   if (command === 'doctor') {
     const info = {
-      cli: 'cellar-relay@4.0.0',
+      cli: 'cellar-relay@4.2.0',
       node: process.version,
       platform: process.platform,
       arch: process.arch,
