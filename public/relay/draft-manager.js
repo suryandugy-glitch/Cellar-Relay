@@ -9,6 +9,7 @@
 import { STORES } from './indexeddb-adapter.js';
 import { classifyField, getFieldKey } from './sensitive-fields.js';
 import { generateId } from './idempotency-manager.js';
+import { suggestTags } from './relay-ai.js';
 
 export const DEFAULT_DRAFT_OPTIONS = Object.freeze({
   debounceMs: 350,
@@ -513,6 +514,93 @@ export class DraftManager {
       lines.push('');
     }
     return lines.join('\n').trim() + '\n';
+  }
+
+  exportDraftAsMarkdown(draft) {
+    const tags = Array.isArray(draft.tags) ? draft.tags : [];
+    const lines = [
+      '---',
+      `title: ${JSON.stringify(draft.title || 'Untitled')}`,
+      `formId: ${JSON.stringify(draft.formId || 'default')}`,
+      `pinned: ${Boolean(draft.pinned)}`,
+      `tags: [${tags.map(t => JSON.stringify(t)).join(', ')}]`,
+      `updatedAt: ${JSON.stringify(draft.updatedAt || draft.createdAt || '')}`,
+      '---',
+      '',
+      `# ${draft.title || 'Untitled'}`,
+      '',
+    ];
+    for (const [key, value] of Object.entries(draft.fields || {})) {
+      if (Object.keys(draft.fields || {}).length > 1) lines.push(`## ${key}`, '');
+      lines.push(String(value || ''), '');
+    }
+    return lines.join('\n').trim() + '\n';
+  }
+
+  async autoTagDraft(id) {
+    const existing = await this.getDraft(id);
+    if (!existing) return null;
+    const text = [existing.title || '', ...Object.values(existing.fields || {})].join('\n');
+    const suggested = suggestTags(text, 4);
+    const merged = Array.from(new Set([...(Array.isArray(existing.tags) ? existing.tags : []), ...suggested])).slice(0, 6);
+    const saved = await this.updateTags(id, merged);
+    return { draft: saved, addedTags: suggested.filter(t => !(existing.tags || []).includes(t)) };
+  }
+
+  async bulkDelete(ids = []) {
+    let removed = 0;
+    for (const id of ids) {
+      const existing = await this.getDraft(id);
+      if (!existing) continue;
+      await this.storage.delete(STORES.drafts, id);
+      removed++;
+    }
+    if (removed > 0) this._emit({ type: 'bulk-deleted', removed });
+    return removed;
+  }
+
+  async bulkPin(ids = [], pinned = true) {
+    let updated = 0;
+    for (const id of ids) {
+      const existing = await this.getDraft(id);
+      if (!existing) continue;
+      await this.saveDraft({
+        formId: existing.formId,
+        draftId: existing.id,
+        title: existing.title,
+        fields: existing.fields,
+        pinned: Boolean(pinned),
+        explicit: true,
+      });
+      updated++;
+    }
+    return updated;
+  }
+
+  async mergeDrafts(targetId, sourceIds = []) {
+    const target = await this.getDraft(targetId);
+    if (!target) return null;
+    const sections = [Object.values(target.fields || {}).filter(Boolean).join('\n\n')].filter(Boolean);
+    const mergedTags = new Set(Array.isArray(target.tags) ? target.tags : []);
+    let mergedCount = 0;
+    for (const srcId of sourceIds) {
+      if (srcId === targetId) continue;
+      const src = await this.getDraft(srcId);
+      if (!src) continue;
+      const body = Object.values(src.fields || {}).filter(Boolean).join('\n\n');
+      sections.push(`## ${src.title || src.formId}\n\n${body}`);
+      if (Array.isArray(src.tags)) src.tags.forEach(t => mergedTags.add(t));
+      mergedCount++;
+    }
+    if (!mergedCount) return target;
+    return this.saveDraft({
+      formId: target.formId,
+      draftId: target.id,
+      title: target.title,
+      fields: { body: sections.join('\n\n---\n\n') },
+      tags: Array.from(mergedTags).slice(0, 6),
+      explicit: true,
+    });
   }
 
   destroy() {

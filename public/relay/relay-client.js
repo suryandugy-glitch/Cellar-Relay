@@ -321,6 +321,31 @@ export class CellarRelay {
     return this.recovery.getStats();
   }
 
+  async autoTagDraft(draftId) {
+    await this.init();
+    return this.drafts.autoTagDraft(draftId);
+  }
+
+  async mergeDrafts(targetId, sourceIds) {
+    await this.init();
+    return this.drafts.mergeDrafts(targetId, sourceIds);
+  }
+
+  async bulkDeleteDrafts(ids) {
+    await this.init();
+    return this.drafts.bulkDelete(ids);
+  }
+
+  async verifyAllUnknown() {
+    await this.init();
+    return this.queue.verifyAllUnknown();
+  }
+
+  async pruneStaleQueue(maxAgeDays = 30) {
+    await this.init();
+    return this.queue.pruneStale(maxAgeDays);
+  }
+
   /**
    * Privacy-safe diagnostics snapshot (NEVER includes draft text or payloads).
    */
@@ -334,7 +359,7 @@ export class CellarRelay {
     return JSON.stringify({
       generatedAt: new Date().toISOString(),
       product: 'Cellar Relay',
-      version: '3.2.0',
+      version: '4.0.0',
       note: 'Privacy-safe diagnostics: contains metadata counts only, zero draft or payload contents.',
       network: {
         status: this.network.getSnapshot().status,

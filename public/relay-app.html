@@ -32,7 +32,7 @@
       <a class="r-brand" href="./relay.html" aria-label="Cellar Relay overview">
         <img src="./relay-icon.svg" width="30" height="30" alt="">
         <span>Cellar Relay</span>
-        <span class="r-brand-tag">v3.2</span>
+        <span class="r-brand-tag">v4.0</span>
       </a>
       <nav class="r-nav" id="relay-nav" aria-label="Primary navigation">
         <a href="./relay.html">Overview</a>
@@ -249,8 +249,8 @@
             <div class="relay-grid-2" style="gap:10px;margin-bottom:0">
               <div class="relay-field"><label for="de-title">Title</label><input id="de-title" type="text"
                   placeholder="Draft title"></div>
-              <div class="relay-field"><label for="de-tags">Tags (comma-separated)</label><input id="de-tags" type="text"
-                  placeholder="ops, urgent, notes"></div>
+              <div class="relay-field"><label for="de-tags">Tags (comma-separated)</label><input id="de-tags"
+                  type="text" placeholder="ops, urgent, notes"></div>
             </div>
             <div class="relay-field" id="de-edit-wrap"><label for="de-content">Body (supports # headings, **bold**,
                 *italic* preview)</label><textarea id="de-content" rows="6" placeholder="Write freely…"></textarea>
@@ -285,7 +285,10 @@
             <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" id="queue-flush-btn">Retry eligible
               items</button>
             <button type="button" class="relay-btn relay-btn-sm" id="queue-retry-failed-btn">Retry all failed</button>
+            <button type="button" class="relay-btn relay-btn-sm" id="queue-verify-unknown-btn">Verify all
+              unknown</button>
             <button type="button" class="relay-btn relay-btn-sm" id="queue-export-csv-btn">Export CSV</button>
+            <button type="button" class="relay-btn relay-btn-sm" id="queue-prune-stale-btn">Prune 30d+</button>
             <button type="button" class="relay-btn relay-btn-sm" id="queue-clear-completed-btn">Clear completed</button>
             <button type="button" class="relay-btn relay-btn-sm" id="queue-refresh-btn">Refresh</button>
           </div>
@@ -303,7 +306,8 @@
             <h1>Recovery Center</h1>
           </div>
           <div class="relay-actions">
-            <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" id="rc-enc-toggle">Encrypted backup</button>
+            <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" id="rc-enc-toggle">Encrypted
+              backup</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-import-btn">Import backup JSON</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-export-json">Export all JSON</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-export-txt">Export all TXT</button>
@@ -317,10 +321,13 @@
             </div>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-enc-close">Close</button>
           </div>
-          <p class="r-small r-muted" style="margin:0 0 10px">Encrypts all drafts &amp; queue history locally before download. Your passphrase never leaves this browser.</p>
+          <p class="r-small r-muted" style="margin:0 0 10px">Encrypts all drafts &amp; queue history locally before
+            download. Your passphrase never leaves this browser.</p>
           <div class="relay-toolbar">
-            <input type="password" id="rc-enc-pass" data-relay-ignore placeholder="Passphrase (min 6 chars)" autocomplete="new-password" aria-label="Backup encryption passphrase">
-            <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" id="rc-enc-export">Download encrypted</button>
+            <input type="password" id="rc-enc-pass" data-relay-ignore placeholder="Passphrase (min 6 chars)"
+              autocomplete="new-password" aria-label="Backup encryption passphrase">
+            <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" id="rc-enc-export">Download
+              encrypted</button>
             <button type="button" class="relay-btn relay-btn-sm" id="rc-enc-import-btn">Decrypt &amp; import</button>
             <input type="file" id="rc-enc-import-input" accept=".json,.relay-enc.json,application/json" hidden>
           </div>

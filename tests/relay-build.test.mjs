@@ -22,4 +22,13 @@ test('standalone Relay public output has all pages, assets, SDK, and CSP complia
       assert.match(img[0], /\balt\s*=/i, `${page} img missing alt`);
     }
   }
+
+  // Verify PWA manifest has valid Android install metadata & shortcuts
+  const manifest = JSON.parse(await readFile(resolve(root, 'relay-manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './relay-app.html');
+  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 3, 'manifest must define Android/desktop shortcuts');
+  for (const shortcut of manifest.shortcuts) {
+    assert.ok(shortcut.name && shortcut.url, 'each manifest shortcut needs name and url');
+  }
 });

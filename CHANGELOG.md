@@ -2,6 +2,16 @@
 
 All notable changes to Cellar Relay are documented here.
 
+## [4.0.0] — 2026-12-30
+
+### Added
+- **Draft Power Suite (`draft-manager.js`):** Added `exportDraftAsMarkdown()` (YAML frontmatter), `autoTagDraft()` (powered by offline `relay-ai.js`), `bulkPin()`, `bulkDelete()`, and `mergeDrafts()`. Wired **Auto-tag** and **Export MD** buttons on draft cards.
+- **Queue Operations Suite (`queue-manager.js`):** Added `verifyAllUnknown()`, `exportQueueAsJSON()`, `pruneStale(maxAgeDays)`, and `getAuditTimeline()`. Wired **Verify all unknown** and **Prune 30d+** actions in the Queue tab.
+- **Android Web Share Target (`share_target`):** Share text or URLs from any Android app directly into Cellar Relay to save them as offline drafts (`?title=...&text=...&url=...`).
+- **Android TWA Config Templates (`android/`):** Added `android/twa-manifest.template.json` and `android/assetlinks.json.template` for reproducible Bubblewrap / Android Studio builds.
+- **Zero-Dependency CLI v4 (`scripts/relay-cli.mjs`):** Added `verify`, `encrypt`, `decrypt`, `analyze`, `doctor`, and `batch` commands (runs on desktop & Android Termux).
+- **Service Worker & Specs:** Bumped to `cellar-relay-shell-v12`, `package.json` & `openapi.yaml` to `4.0.0`, `relay-app.html` to `v4.0`, and added `tests/relay-v4.test.mjs`.
+
 ## [3.2.0] — 2026-12-30
 
 ### Added
@@ -11,6 +21,7 @@ All notable changes to Cellar Relay are documented here.
 - **Workspace Recovery Stats (`getStats`):** Live summary line in Recovery Center showing draft, pinned, snapshot, word, tag, and submission counts.
 - **Queue Payload Edit & Requeue (`editAndRequeue`):** Safely updates a `FAILED` submission's payload, computes a new canonical SHA-256 hash + fresh `Idempotency-Key` (avoiding `409` conflicts), resets retry count, and transitions back to `QUEUED`.
 - **Community Health & Docs Sync:** Added `CODE_OF_CONDUCT.md`, bumped Service Worker to `cellar-relay-shell-v11`, synced `README.md`, `relay-app.html`, `exportDiagnostics()`, TypeScript definitions, and `PRIVACY_AND_LIMITATIONS.md` to `v3.2.0`.
+- **Working Packages & Android Setup Docs:** Added [`docs/PACKAGES.md`](docs/PACKAGES.md) (complete zero-dependency module, API, CLI, extension, test, and env-var registry) and [`docs/ANDROID_SETUP.md`](docs/ANDROID_SETUP.md) (working Android PWA, Termux CLI, local loopback server, and Bubblewrap TWA wrapper template), upgraded `public/relay-manifest.webmanifest` with 4 Android launcher shortcuts, and synced `docs/DEPLOYMENT.md`, `docs/README.md`, `docs/TESTING.md`, and `docs/ANDROID_ROADMAP.md`.
 - **New Test Suite (`tests/relay-v32.test.mjs`):** Covers draft duplication/tagging/filtering, snapshot diffing, AES-GCM encrypted backup round-trip + wrong-passphrase rejection, workspace stats, and `editAndRequeue`.
 
 ## [3.1.0] — 2026-12-30

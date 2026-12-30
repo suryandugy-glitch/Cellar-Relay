@@ -213,6 +213,11 @@ export declare class CellarRelay {
   exportEncryptedBackup(passphrase: string): Promise<string>;
   importEncryptedBackup(rawJson: string | Record<string, unknown>, passphrase: string, options?: { overwrite?: boolean }): Promise<{ imported: number; skipped: number }>;
   getWorkspaceStats(): Promise<WorkspaceStats>;
+  autoTagDraft(draftId: string): Promise<{ draft: DraftRecord; addedTags: string[] } | null>;
+  mergeDrafts(targetId: string, sourceIds: string[]): Promise<DraftRecord | null>;
+  bulkDeleteDrafts(ids: string[]): Promise<number>;
+  verifyAllUnknown(): Promise<{ checked: number; verified: number; results: Array<Record<string, unknown>> }>;
+  pruneStaleQueue(maxAgeDays?: number): Promise<number>;
   exportDiagnostics(): Promise<string>;
   destroy(): void;
 }

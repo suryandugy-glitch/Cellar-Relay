@@ -1,0 +1,46 @@
+{
+  "packageId": "app.cellar.relay",
+  "host": "cellar-csv.vercel.app",
+  "name": "Cellar Relay",
+  "launcherName": "Relay",
+  "display": "standalone",
+  "themeColor": "#090d16",
+  "themeColorDark": "#090d16",
+  "navigationColor": "#090d16",
+  "navigationColorDark": "#090d16",
+  "backgroundColor": "#090d16",
+  "enableNotifications": false,
+  "startUrl": "/relay-app.html",
+  "iconUrl": "https://cellar-csv.vercel.app/relay-icon.svg",
+  "maskableIconUrl": "https://cellar-csv.vercel.app/relay-icon.svg",
+  "webManifestUrl": "https://cellar-csv.vercel.app/relay-manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "shortcuts": [
+    {
+      "name": "Drafts",
+      "shortName": "Drafts",
+      "url": "https://cellar-csv.vercel.app/relay-app.html#drafts"
+    },
+    {
+      "name": "Recovery Center",
+      "shortName": "Recovery",
+      "url": "https://cellar-csv.vercel.app/relay-app.html#recovery"
+    },
+    {
+      "name": "AI Assistant",
+      "shortName": "AI",
+      "url": "https://cellar-csv.vercel.app/relay-app.html#ai"
+    },
+    {
+      "name": "Network Simulator",
+      "shortName": "Simulator",
+      "url": "https://cellar-csv.vercel.app/relay-app.html#simulator"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "note": "Template configuration only. Generate PNG 192x192 & 512x512 icons from public/relay-icon.svg and configure your own private keystore before building a release APK/AAB."
+}

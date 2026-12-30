@@ -345,8 +345,10 @@ async function renderDrafts() {
           <button type="button" class="relay-btn relay-btn-sm relay-btn-primary" data-draft-edit="${escapeText(draft.id)}">Edit</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-pin="${escapeText(draft.id)}">${draft.pinned ? 'Unpin' : 'Pin'}</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-dup="${escapeText(draft.id)}">Duplicate</button>
+          <button type="button" class="relay-btn relay-btn-sm" data-draft-autotag="${escapeText(draft.id)}">Auto-tag</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-restore="${escapeText(draft.id)}">Restore to demo</button>
           ${Array.isArray(draft.versions) && draft.versions.length ? `<button type="button" class="relay-btn relay-btn-sm" data-draft-undo="${escapeText(draft.id)}">Revert previous</button>` : ''}
+          <button type="button" class="relay-btn relay-btn-sm" data-draft-md="${escapeText(draft.id)}">Export MD</button>
           <button type="button" class="relay-btn relay-btn-sm" data-draft-txt="${escapeText(draft.id)}">Export TXT</button>
           <button type="button" class="relay-btn relay-btn-sm relay-btn-danger" data-draft-delete="${escapeText(draft.id)}">Delete</button>
         </div>
@@ -369,6 +371,19 @@ async function renderDrafts() {
       const copy = await relay.duplicateDraft(btn.dataset.draftDup);
       await refreshAll();
       if (copy) showToast(`Duplicated draft as "${copy.title}".`);
+    });
+  });
+  container.querySelectorAll('[data-draft-autotag]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const res = await relay.autoTagDraft(btn.dataset.draftAutotag);
+      await refreshAll();
+      showToast(res?.addedTags?.length ? `Added tags: ${res.addedTags.map(t => '#' + t).join(' ')}` : 'No new tags detected locally.');
+    });
+  });
+  container.querySelectorAll('[data-draft-md]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const draft = await relay.drafts.getDraft(btn.dataset.draftMd);
+      if (draft) downloadFile(`relay-draft-${draft.id}.md`, relay.drafts.exportDraftAsMarkdown(draft), 'text/markdown;charset=utf-8');
     });
   });
   container.querySelectorAll('[data-draft-restore]').forEach(btn => {
@@ -909,6 +924,16 @@ async function init() {
     await refreshAll();
     showToast(`Retried ${failed.length} failed item(s).`);
   });
+  el('queue-verify-unknown-btn')?.addEventListener('click', async () => {
+    const res = await relay.verifyAllUnknown();
+    await refreshAll();
+    showToast(res.checked ? `Checked ${res.checked} unknown item(s) — ${res.verified} verified delivered.` : 'No STATUS_UNKNOWN items to verify.');
+  });
+  el('queue-prune-stale-btn')?.addEventListener('click', async () => {
+    const removed = await relay.pruneStaleQueue(30);
+    await refreshAll();
+    showToast(removed ? `Pruned ${removed} completed record(s) older than 30 days.` : 'No completed records older than 30 days.');
+  });
 
   // AES-GCM-256 Client-Side Encryption Vault
   el('vault-encrypt-btn')?.addEventListener('click', async () => {
@@ -1433,6 +1458,28 @@ async function init() {
     log.insertAdjacentHTML('beforeend', `<div class="r-chat-msg r-chat-ai">${escapeText(replyObj.reply)}</div>`);
     log.scrollTop = log.scrollHeight;
   });
+
+  // Handle incoming Android / Desktop Web Share Target (?title=...&text=...&url=...)
+  const params = new URLSearchParams(window.location.search);
+  const sharedTitle = params.get('title') || '';
+  const sharedText = params.get('text') || '';
+  const sharedUrl = params.get('url') || '';
+  if (sharedTitle || sharedText || sharedUrl) {
+    const combinedBody = [sharedText, sharedUrl].filter(Boolean).join('\n\n');
+    const created = await relay.drafts.createNewDraft({
+      formId: 'shared-inbox',
+      title: sharedTitle || 'Shared Draft',
+      fields: { body: combinedBody },
+    });
+    if (window.history?.replaceState) {
+      window.history.replaceState({}, '', `${window.location.pathname}#drafts`);
+    }
+    activateTab('drafts', false);
+    await refreshAll();
+    if (created) openDraftEditor(created.id);
+    showToast('Saved shared content locally as an offline draft.');
+    return;
+  }
 
   const initialHash = window.location.hash.slice(1);
   if (initialHash) activateTab(initialHash, false);
