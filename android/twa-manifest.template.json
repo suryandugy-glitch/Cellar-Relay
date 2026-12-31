@@ -18,7 +18,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "minSdkVersion": 21,
-  "orientation": "default",
+  "orientation": "any",
   "shortcuts": [
     {
       "name": "Drafts",
