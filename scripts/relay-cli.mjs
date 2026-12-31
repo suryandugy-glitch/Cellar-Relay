@@ -36,7 +36,11 @@ Usage:
   health [baseUrl]                     Probe GET /api/relay/health
   submit <baseUrl> <json> [key]        Send idempotent POST /api/relay/submit
   batch <baseUrl> <file.json|.jsonl>   Submit multiple payloads with deterministic keys
-  status <baseUrl> <idempotencyKey>    Lookup GET /api/relay/status?key=...`);
+  status <baseUrl> <idempotencyKey>    Lookup GET /api/relay/status?key=...
+  stats [baseUrl]                      Fetch GET /api/relay/stats
+  openapi [baseUrl]                    Fetch GET /api/relay/openapi (OpenAPI 3.1 JSON)
+  verify-bulk <baseUrl> <k1,k2,...>    Bulk POST /api/relay/verify for multiple keys
+  analyze-api <baseUrl> <text>         Stateless POST /api/relay/analyze`);
 }
 
 async function main() {
@@ -185,6 +189,45 @@ async function main() {
     const base = arg1.replace(/\/+$/, '');
     const res = await fetch(`${base}/api/relay/status?key=${encodeURIComponent(arg2)}`);
     console.log(`HTTP ${res.status}`);
+    console.log(await res.text());
+    return;
+  }
+
+  if (command === 'stats') {
+    const base = (arg1 || 'http://127.0.0.1:4173').replace(/\/+$/, '');
+    const res = await fetch(`${base}/api/relay/stats`);
+    console.log(await res.text());
+    return;
+  }
+
+  if (command === 'openapi') {
+    const base = (arg1 || 'http://127.0.0.1:4173').replace(/\/+$/, '');
+    const res = await fetch(`${base}/api/relay/openapi`);
+    console.log(await res.text());
+    return;
+  }
+
+  if (command === 'verify-bulk') {
+    if (!arg1 || !arg2) throw new Error('Usage: verify-bulk <baseUrl> <key1,key2,...>');
+    const base = arg1.replace(/\/+$/, '');
+    const keys = arg2.split(',').map(k => k.trim()).filter(Boolean);
+    const res = await fetch(`${base}/api/relay/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys }),
+    });
+    console.log(await res.text());
+    return;
+  }
+
+  if (command === 'analyze-api') {
+    if (!arg1 || !arg2) throw new Error('Usage: analyze-api <baseUrl> <text>');
+    const base = arg1.replace(/\/+$/, '');
+    const res = await fetch(`${base}/api/relay/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'analyze', text: arg2 }),
+    });
     console.log(await res.text());
     return;
   }
