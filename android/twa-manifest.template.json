@@ -11,8 +11,8 @@
   "backgroundColor": "#090d16",
   "enableNotifications": false,
   "startUrl": "/relay-app.html",
-  "iconUrl": "https://cellar-csv.vercel.app/relay-icon.svg",
-  "maskableIconUrl": "https://cellar-csv.vercel.app/relay-icon.svg",
+  "iconUrl": "https://cellar-csv.vercel.app/relay-icon-512.png",
+  "maskableIconUrl": "https://cellar-csv.vercel.app/relay-icon-maskable-512.png",
   "webManifestUrl": "https://cellar-csv.vercel.app/relay-manifest.webmanifest",
   "fallbackType": "customtabs",
   "enableSiteSettingsShortcut": true,
@@ -42,5 +42,5 @@
     }
   ],
   "generatorApp": "bubblewrap-cli",
-  "note": "Template configuration only. Generate PNG 192x192 & 512x512 icons from public/relay-icon.svg and configure your own private keystore before building a release APK/AAB."
+  "note": "PNG icons (192x192, 512x512, maskable 512x512) are generated in public/. Configure your own private signing keystore outside Git before building a release APK/AAB."
 }

@@ -10,7 +10,7 @@ This guide lists every **real, working way to run Cellar Relay on Android today*
 
 | Option | Status | Original Source / Endpoint | Offline Capable | Requires Play Store |
 | --- | --- | --- | --- | --- |
-| **1. Installed Web App (PWA)** | ✅ Working today | `https://cellar-csv.vercel.app/relay-app.html` + [`public/relay-manifest.webmanifest`](../public/relay-manifest.webmanifest) | Yes (`cellar-relay-shell-v11` SW + IndexedDB) | No |
+| **1. Installed Web App (PWA)** | ✅ Working today | `https://cellar-csv.vercel.app/relay-app.html` + [`public/relay-manifest.webmanifest`](../public/relay-manifest.webmanifest) | Yes (`cellar-relay-shell-v17` SW + IndexedDB + Background Sync) | No |
 | **2. Termux Terminal CLI** | ✅ Working today | [`scripts/relay-cli.mjs`](../scripts/relay-cli.mjs) (zero `npm install`) | `key` / `hash` offline; `health` / `submit` / `status` require network | No (Termux via F-Droid) |
 | **3. Local Full-Stack Dev Server (Termux)** | ✅ Working today | [`scripts/dev-server.mjs`](../scripts/dev-server.mjs) → `http://127.0.0.1:4173` | Yes (local loopback) | No |
 | **4. Android TWA Wrapper (Bubblewrap / Android Studio)** | 🛠️ Reproducible setup template | Wraps live `relay-manifest.webmanifest` (`app.cellar.relay`) | Yes (uses live SW + IndexedDB) | Optional (local APK or Play) |
@@ -33,7 +33,12 @@ Works right now with zero build tools and real offline launch support.
 - **App Name:** `Cellar Relay` (`short_name`: `Relay`)
 - **Start URL:** `https://cellar-csv.vercel.app/relay-app.html`
 - **Offline Fallback:** [`public/relay-offline.html`](../public/relay-offline.html)
-- **Service Worker Cache:** `cellar-relay-shell-v12` ([`public/relay-sw.js`](../public/relay-sw.js))
+- **Service Worker Cache:** `cellar-relay-shell-v17` ([`public/relay-sw.js`](../public/relay-sw.js)) with Background Sync (`cellar-relay-flush`) and Periodic Background Sync (`cellar-relay-bg-sync`)
+- **PNG Launcher Icons:** `relay-icon-192.png`, `relay-icon-512.png`, and `relay-icon-maskable-512.png`
+- **Direct Download Kits:**
+  - **Android APK Builder Kit (`.zip`):** `public/downloads/cellar-relay-android-twa-kit.zip`
+  - **Android Termux Background Runner (`.sh`):** `public/downloads/cellar-relay-android.sh`
+  - **PC Offline & Background Bundle (`.zip`):** `public/downloads/cellar-relay-pc-bundle.zip`
 - **Display Mode:** `standalone` (`theme_color`: `#090d16`, `background_color`: `#090d16`)
 - **Web Share Target (`share_target`):** After installing the PWA on Android, use **Share → Relay** from Chrome, Notes, or messaging apps to save shared text/links directly as an offline draft.
 - **Ready-to-use TWA templates:** [`android/twa-manifest.template.json`](../android/twa-manifest.template.json) and [`android/assetlinks.json.template`](../android/assetlinks.json.template).
@@ -44,7 +49,7 @@ Works right now with zero build tools and real offline launch support.
   - **Network Simulator** → `./relay-app.html#simulator`
 
 ### Verify Offline Mode on Android
-1. Open `https://cellar-csv.vercel.app/relay-app.html` once while online so `cellar-relay-shell-v11` finishes caching.
+1. Open `https://cellar-csv.vercel.app/relay-app.html` once while online so `cellar-relay-shell-v17` finishes caching.
 2. Enable **Persistent Storage** in **Settings** (`navigator.storage.persist()`) to reduce browser cache eviction risk.
 3. Turn on **Airplane mode**, reopen the home-screen **Relay** icon, and verify Drafts, AI Assistant (local mode), Encryption Vault, and Queue stay functional.
 4. Submit a test entry in the Demo Form while offline → verify it stays `QUEUED` after force-closing and reopening.
@@ -125,7 +130,7 @@ To verify ownership of `cellar-csv.vercel.app`, host `https://cellar-csv.vercel.
 ]
 ```
 
-> **Note:** On `cellar-csv.vercel.app`, the icon in `relay-manifest.webmanifest` is SVG (`relay-icon.svg`). Some APK packagers (including Bubblewrap) prefer PNG icons (`192x192` and `512x512`) during `init` — generate PNG exports from `public/relay-icon.svg` when packaging a store release.
+> **Note:** `public/relay-manifest.webmanifest` now includes generated PNG icons (`192x192`, `512x512`, and `512x512` maskable) alongside `relay-icon.svg` for Bubblewrap / Android TWA packaging.
 
 ---
 
@@ -139,4 +144,4 @@ The Phase 2 Chrome/Edge Manifest V3 prototype in [`extensions/cellar-relay/`](..
 
 ## 5. Future Native Android IME Keyboard
 
-A custom `InputMethodService` keyboard that protects drafts locally across Android apps (with hard exclusions for password/OTP/`IME_FLAG_NO_PERSONALIZED_LEARNING` fields) is documented separately in [`docs/ANDROID_ROADMAP.md`](./ANDROID_ROADMAP.md). It is **planned / research only** and not implemented in `v3.2.0`.
+A custom `InputMethodService` keyboard that protects drafts locally across Android apps (with hard exclusions for password/OTP/`IME_FLAG_NO_PERSONALIZED_LEARNING` fields) is documented separately in [`docs/ANDROID_ROADMAP.md`](./ANDROID_ROADMAP.md). It is **planned / research only** and not implemented in `v5.0.0`.
