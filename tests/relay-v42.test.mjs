@@ -61,7 +61,7 @@ test('/api/relay/health reports version 4.2.0, uptimeSec, and storeReady', async
   await buildHealthHandler({ getStore: () => store })({ method: 'GET', url: '/api/relay/health', headers: {} }, res);
   const body = JSON.parse(raw);
   assert.equal(body.ok, true);
-  assert.equal(body.version, '5.0.0');
+  assert.equal(body.version, '5.1.0');
   assert.equal(body.storeReady, true);
   assert.equal(typeof body.uptimeSec, 'number');
 });

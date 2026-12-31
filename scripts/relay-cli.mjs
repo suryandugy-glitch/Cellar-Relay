@@ -22,7 +22,7 @@ import { analyzeDraft, redactSensitiveText } from '../public/relay/relay-ai.js';
 const [command, arg1, arg2, arg3] = process.argv.slice(2);
 
 function usage() {
-  console.log(`Cellar Relay CLI (v5.0.0)
+  console.log(`Cellar Relay CLI (v5.1.0)
 Usage:
   key                                  Generate a valid Idempotency-Key
   hash <json>                          Compute canonical JSON + SHA-256 hash
@@ -112,7 +112,7 @@ async function main() {
 
   if (command === 'doctor') {
     const info = {
-      cli: 'cellar-relay@5.0.0',
+      cli: 'cellar-relay@5.1.0',
       node: process.version,
       platform: process.platform,
       arch: process.arch,

@@ -1,4 +1,4 @@
-// Cellar Relay v5.0 — Self-Contained One-Click Windows Setup & System Tray Server
+// Cellar Relay v5.1 — Self-Contained One-Click Windows Setup & System Tray Server
 // Zero external dependencies (requires only built-in .NET Framework 4.x on Windows 10/11).
 //
 // Modes:
@@ -29,15 +29,15 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("One-click installer and background system-tray runtime for Cellar Relay")]
 [assembly: AssemblyCompany("Cellar Studio")]
 [assembly: AssemblyProduct("Cellar Relay")]
-[assembly: AssemblyVersion("5.0.0.0")]
-[assembly: AssemblyFileVersion("5.0.0.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace CellarRelayDesktop
 {
     internal static class AppConfig
     {
         public const string AppName = "Cellar Relay";
-        public const string AppVersion = "5.0.0";
+        public const string AppVersion = "5.1.0";
         public const string BundleResource = "CellarRelayBundle.zip";
         public const string IconResource = "CellarRelayIcon.ico";
         public const string MutexName = "Local\\CellarRelayDesktopServer_v5";
@@ -860,7 +860,7 @@ namespace CellarRelayDesktop
 
         public SetupForm()
         {
-            Text = "Cellar Relay v5.0 — One-Click Setup";
+            Text = "Cellar Relay v5.1 — One-Click Setup";
             Icon = AppConfig.LoadAppIcon();
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -880,7 +880,7 @@ namespace CellarRelayDesktop
             };
             Label title = new Label
             {
-                Text = "Cellar Relay v5.0",
+                Text = "Cellar Relay v5.1",
                 Font = new Font("Segoe UI", 16f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(241, 245, 249),
                 AutoSize = true,
