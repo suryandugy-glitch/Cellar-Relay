@@ -1,0 +1,41 @@
+name: Release Assets
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to attach assets to (e.g. v5.1.0)'
+        required: false
+        default: 'v5.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  attach-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests & rebuild portable bundles
+        run: |
+          npm run build:downloads
+          npm test
+      - name: Attach downloads to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" --clobber \
+            public/downloads/Cellar-Relay-Setup.exe \
+            public/downloads/cellar-relay-pc-bundle.zip \
+            public/downloads/cellar-relay-android-twa-kit.zip \
+            public/downloads/cellar-relay-android.sh
