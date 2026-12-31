@@ -42,14 +42,15 @@ People on unstable mobile, rural, or congested Wi-Fi connections constantly lose
 
 ---
 
-## Highlights (v5.0.0)
+## Highlights (v5.0.0+)
 
-- **Standalone 4-Theme Design System:** Independent **Dark**, **Midnight**, **Light**, and **Minimal** UI with animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, live pulsing beacon, `prefers-reduced-motion` support, and full **Bad-Network Mode** animation suppression.
-- **8-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, search, tag filter chips, pin/star, duplicate, **AI auto-tag**, editable tags, merge/bulk ops, live word/read count, safe Markdown preview, **per-draft `.md` & `.txt` export**, 5-version undo + line-level snapshot diff), Queue (priority `high`/`normal`/`low`, Retry all failed, **Verify all unknown**, **Prune 30d+**, edit & requeue, audit timeline, Copy key/cURL, CSV export, Clear completed), Recovery Center (search, filters, live workspace stats, JSON/MD/TXT export & import, **AES-GCM-256 encrypted `.relay-enc.json` backups**), Network Simulator (8 presets + conflict diff + 5-item stress batch), Settings (AES-GCM-256 encryption vault, persistence request, privacy-safe diagnostics export, wipe local data), Developer SDK (live retry backoff calculator + key/hash tools), and **AI Assistant** (100% local on-device summarizer, auto-title/tags, priority classifier, leak scanner, failure triage, plus opt-in Q&A).
-- **Android-Ready PWA & Web Share Target:** Install on Android with 4 launcher shortcuts (`Drafts`, `Recovery`, `AI`, `Simulator`) and **Share → Cellar Relay** support (`share_target`), plus reproducible TWA templates in `android/`.
-- **Zero-Dependency CLI v4 (`scripts/relay-cli.mjs`):** `key`, `hash`, `verify`, `encrypt`, `decrypt`, `analyze`, `doctor`, `health`, `submit`, `batch`, and `status` — runs on desktop & Android Termux.
-- **Hardened Serverless API (`api/relay/`):** `health`, `submit` (`201` create / `200` idempotent replay / `409` conflict or concurrent lock / `429` rate limit / strict `CELLAR_RELAY_ALLOWED_ORIGINS` CORS), `status` lookup, and optional opt-in `ai` endpoint — with optional **Supabase PostgreSQL** durability or clearly labeled `ephemeral-memory` fallback.
-- **Offline PWA Shell (`cellar-relay-shell-v12`):** Web App Manifest, Service Worker, dedicated offline fallback page, and OpenAPI 3.1 spec (`docs/openapi.yaml`).
+- **Standalone 4-Theme Design System:** Independent **Dark**, **Midnight**, **Light**, and **Minimal** UI with **View Transitions API** smooth morphing (disabled under `prefers-reduced-motion` & Bad-Network Mode), animated signal-flow diagram (`DEVICE → INDEXEDDB → QUEUE → SERVER`), GPU-composited transitions, and live pulsing beacon.
+- **8-Tab Web Application (`public/relay-app.html`):** Overview, Drafts (templates, search, tag filter chips, pin/star, duplicate, **AI auto-tag**, editable tags, merge/bulk ops, live word/read count, safe Markdown preview, **per-draft `.md` & `.txt` export**, 5-version undo, **Time-Travel History Scrubber**, **On-Device Voice Dictation**, **Zero-Knowledge Transfer Capsules + Pure-JS QR SVG**, and exact LCS/O(n) line-level snapshot diff), Queue (priority `high`/`normal`/`low`, bounded concurrency, `nextRetryAt` backoff enforcement, Retry all failed, **Verify all unknown**, **Prune 30d+**, edit & requeue, audit timeline, Copy key/cURL, CSV export, Clear completed), Recovery Center (search, filters, live workspace stats, JSON/MD/TXT export & import, **AES-GCM-256 encrypted `.relay-enc.json` backups**), Network Simulator (8 presets + **Live Interactive State-Machine SVG** + **Chaos Storm Resilience Scorecard** + conflict diff + 5-item stress batch), Settings (Install/Download & Background Mode controls, AES-GCM-256 encryption vault, persistence request, privacy-safe diagnostics export, wipe local data), Developer SDK (live retry backoff calculator + key/hash tools), and **AI Assistant** (100% local on-device summarizer, auto-title/tags, priority classifier, ReDoS-safe Luhn leak scanner, failure triage, plus opt-in Q&A).
+- **Android & PC Download Options (`scripts/build-downloads.mjs`):** One-tap PWA install (`beforeinstallprompt` + crisp `192`/`512`/`maskable` PNG icons, 4 launcher shortcuts, Web Share Target), **`cellar-relay-pc-bundle.zip`** (hidden-window Windows VBS/BAT + no-admin Startup autostart + macOS/Linux `.sh` + standalone server), **`cellar-relay-android-twa-kit.zip`** (Bubblewrap TWA builder kit + PNG icons), and **`cellar-relay-android.sh`** (Termux background runner). *(No precompiled APK is shipped.)*
+- **Background Running & Daemon CLI (`scripts/relay-bg.mjs`):** Service Worker Background Sync (`sync` / `periodicsync` / opt-in count-only notifications / `RELAY_BG_FLUSH`) plus detached zero-dependency daemon (`npm run bg -- start|stop|status|logs`) for Windows, macOS, Linux, and Termux.
+- **Zero-Dependency CLI v4 (`scripts/relay-cli.mjs`):** `key`, `hash`, `verify`, `encrypt`, `decrypt`, `redact`, `analyze`, `inspect`, `doctor`, `health`, `submit`, `batch`, and `status` — runs on desktop & Android Termux.
+- **Hardened Serverless API (`api/relay/`):** `health`, `submit` (`201` create / `200` idempotent replay / `409` conflict or concurrent lock / `429` rate limit / strict `CELLAR_RELAY_ALLOWED_ORIGINS` CORS), `status` lookup, and optional opt-in `ai` endpoint (Anthropic Claude, OpenRouter, Vercel AI Gateway, or honest local fallback) — with single-POST **Supabase PostgreSQL** fast path or bounded `ephemeral-memory` fallback.
+- **Offline PWA Shell (`cellar-relay-shell-v19`):** Web App Manifest with PNG icons, Service Worker with Background Sync, dedicated offline fallback page, and OpenAPI 3.1 spec (`docs/openapi.yaml`).
 
 ---
 
@@ -64,6 +65,14 @@ npm test
 
 # Start local full-stack app + /api/relay/* server at http://127.0.0.1:4173
 npm run dev
+
+# Or run silently in the background (Windows / macOS / Linux / Termux)
+npm run bg -- start --open
+npm run bg -- status
+npm run bg -- stop
+
+# Rebuild downloadable PC & Android bundles in public/downloads/
+npm run build:downloads
 ```
 
 ---
