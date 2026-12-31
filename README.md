@@ -18,10 +18,10 @@
 <p align="center">
   <a href="https://cellar-csv.vercel.app/relay.html"><strong>Live Overview</strong></a> ·
   <a href="https://cellar-csv.vercel.app/relay-app.html"><strong>Open Relay App</strong></a> ·
-  <a href="https://cellar-csv.vercel.app/api/relay/health"><strong>Health API</strong></a> ·
+  <a href="https://cellar-csv.vercel.app/downloads/Cellar-Relay-Setup.exe"><strong>Windows Setup (.exe)</strong></a> ·
+  <a href="https://cellar-csv.vercel.app/api/relay/openapi"><strong>OpenAPI 3.1</strong></a> ·
   <a href="docs/SDK.md"><strong>Developer SDK</strong></a> ·
   <a href="docs/ARCHITECTURE.md"><strong>Architecture</strong></a> ·
-  <a href="docs/TESTING.md"><strong>Testing</strong></a> ·
   <a href="https://cellar-csv.vercel.app/products.html"><strong>Cellar Studio</strong></a>
 </p>
 
@@ -53,6 +53,20 @@ People on unstable mobile, rural, or congested Wi-Fi connections constantly lose
 - **Offline PWA Shell (`cellar-relay-shell-v20`):** Web App Manifest with PNG icons, Service Worker with Background Sync, dedicated offline fallback page, and OpenAPI 3.1 spec (`docs/openapi.yaml`).
 
 ---
+
+## REST API Suite (9 Endpoints · OpenAPI 3.1)
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/relay/health` | Health & persistence probe (`v5.1.0`) |
+| `GET` | `/api/relay/stats` | Privacy-safe metrics, `recordCount`, boolean AI provider flags & endpoint manifest |
+| `GET` | `/api/relay/openapi` | Live OpenAPI 3.1 JSON schema |
+| `POST` | `/api/relay/submit` | Single idempotent submission (`201` / `200` replay / `409` conflict / `429`) |
+| `POST` | `/api/relay/batch` | Up to 25 idempotent items in 1 round-trip (`200` / `207 Multi-Status`) |
+| `GET` | `/api/relay/status` | Single `Idempotency-Key` receipt lookup |
+| `POST` | `/api/relay/verify` | Bulk-verify up to 50 deduplicated keys in 1 request |
+| `POST` | `/api/relay/analyze` | Stateless `analyze`, `redact`, `triage`, and canonical SHA-256 `hash` API |
+| `POST` | `/api/relay/ai` | Opt-in Q&A (Anthropic, OpenAI, Groq, Gemini, OpenRouter, Vercel AI Gateway, or honest `local-fallback`) |
 
 ## Quick Start (Zero `npm install` Required)
 

@@ -675,6 +675,141 @@ namespace CellarRelayDesktop
                         return;
                     }
 
+                    if (path == "/api/relay/stats" && (method == "GET" || method == "HEAD"))
+                    {
+                        int count;
+                        lock (_storeLock) { count = _records.Count; }
+                        WriteJson(stream, 200, "OK", new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "service", "cellar-relay" },
+                            { "version", AppConfig.AppVersion },
+                            { "mode", "windows-tray-exe" },
+                            { "persistence", "ephemeral-memory" },
+                            { "storeReady", true },
+                            { "recordCount", count },
+                            { "uptimeSec", (int)(DateTime.UtcNow - _startedUtc).TotalSeconds },
+                            { "endpoints", new object[] {
+                                "/api/relay/health", "/api/relay/stats", "/api/relay/submit",
+                                "/api/relay/batch", "/api/relay/status", "/api/relay/verify", "/api/relay/ai",
+                            } },
+                        });
+                        return;
+                    }
+
+                    if (path == "/api/relay/batch" && method == "POST")
+                    {
+                        Dictionary<string, object> parsed = null;
+                        try { parsed = _json.Deserialize<Dictionary<string, object>>(rawBody); } catch { }
+                        System.Collections.ArrayList items = parsed != null && parsed.ContainsKey("items") ? parsed["items"] as System.Collections.ArrayList : null;
+                        if (items == null || items.Count == 0 || items.Count > 25)
+                        {
+                            WriteJson(stream, 400, "Bad Request", new Dictionary<string, object> { { "error", "Provide an 'items' array with 1..25 entries." } });
+                            return;
+                        }
+                        List<object> results = new List<object>();
+                        int created = 0, replayed = 0, conflicted = 0, failed = 0;
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            IDictionary<string, object> entry = items[i] as IDictionary<string, object>;
+                            string key = entry != null && entry.ContainsKey("idempotencyKey") ? Convert.ToString(entry["idempotencyKey"]).Trim() : "";
+                            if (entry == null || !Regex.IsMatch(key, "^[A-Za-z0-9_.:-]{8,128}$") || !entry.ContainsKey("payload"))
+                            {
+                                failed++;
+                                results.Add(new Dictionary<string, object> { { "index", i }, { "ok", false }, { "status", 400 }, { "error", "Invalid item." } });
+                                continue;
+                            }
+                            string hash = ComputeSha256(Canonicalize(entry["payload"]));
+                            lock (_storeLock)
+                            {
+                                StoredEntry existing;
+                                if (_records.TryGetValue(key, out existing))
+                                {
+                                    if (existing.PayloadHash != hash)
+                                    {
+                                        conflicted++;
+                                        results.Add(new Dictionary<string, object> { { "index", i }, { "ok", false }, { "status", 409 }, { "idempotencyKey", key }, { "code", "IDEMPOTENCY_CONFLICT" } });
+                                    }
+                                    else
+                                    {
+                                        replayed++;
+                                        results.Add(new Dictionary<string, object> { { "index", i }, { "ok", true }, { "status", 200 }, { "idempotentReplay", true }, { "idempotencyKey", key }, { "receiptId", existing.Receipt["receiptId"] } });
+                                    }
+                                }
+                                else
+                                {
+                                    byte[] rand = new byte[6];
+                                    using (RandomNumberGenerator rng = RandomNumberGenerator.Create()) rng.GetBytes(rand);
+                                    string rcpId = "rcp_" + BitConverter.ToString(rand).Replace("-", "").ToLowerInvariant();
+                                    Dictionary<string, object> receipt = new Dictionary<string, object>
+                                    {
+                                        { "ok", true }, { "receiptId", rcpId }, { "idempotencyKey", key },
+                                        { "acceptedAt", DateTime.UtcNow.ToString("o") }, { "persistence", "ephemeral-memory" }, { "idempotentReplay", false },
+                                    };
+                                    _records[key] = new StoredEntry { PayloadHash = hash, Receipt = receipt };
+                                    created++;
+                                    results.Add(new Dictionary<string, object> { { "index", i }, { "ok", true }, { "status", 201 }, { "idempotentReplay", false }, { "idempotencyKey", key }, { "receiptId", rcpId } });
+                                }
+                            }
+                        }
+                        int httpStatus = (conflicted > 0 || failed > 0) ? 207 : 200;
+                        WriteJson(stream, httpStatus, httpStatus == 207 ? "Multi-Status" : "OK", new Dictionary<string, object>
+                        {
+                            { "ok", conflicted == 0 && failed == 0 },
+                            { "persistence", "ephemeral-memory" },
+                            { "summary", new Dictionary<string, object> { { "total", items.Count }, { "created", created }, { "replayed", replayed }, { "conflicted", conflicted }, { "failed", failed } } },
+                            { "results", results },
+                        });
+                        return;
+                    }
+
+                    if (path == "/api/relay/verify" && method == "POST")
+                    {
+                        Dictionary<string, object> parsed = null;
+                        try { parsed = _json.Deserialize<Dictionary<string, object>>(rawBody); } catch { }
+                        System.Collections.ArrayList keys = parsed != null && parsed.ContainsKey("keys") ? parsed["keys"] as System.Collections.ArrayList : null;
+                        if (keys == null || keys.Count == 0 || keys.Count > 50)
+                        {
+                            WriteJson(stream, 400, "Bad Request", new Dictionary<string, object> { { "error", "Provide a 'keys' array with 1..50 entries." } });
+                            return;
+                        }
+                        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+                        List<object> results = new List<object>();
+                        int found = 0, missing = 0, invalid = 0;
+                        lock (_storeLock)
+                        {
+                            foreach (object rawKey in keys)
+                            {
+                                string k = Convert.ToString(rawKey ?? "").Trim();
+                                if (!seen.Add(k)) continue;
+                                if (!Regex.IsMatch(k, "^[A-Za-z0-9_.:-]{8,128}$"))
+                                {
+                                    invalid++;
+                                    results.Add(new Dictionary<string, object> { { "idempotencyKey", k }, { "valid", false }, { "found", false } });
+                                    continue;
+                                }
+                                StoredEntry existing;
+                                if (_records.TryGetValue(k, out existing))
+                                {
+                                    found++;
+                                    results.Add(new Dictionary<string, object> { { "idempotencyKey", k }, { "valid", true }, { "found", true }, { "receipt", existing.Receipt } });
+                                }
+                                else
+                                {
+                                    missing++;
+                                    results.Add(new Dictionary<string, object> { { "idempotencyKey", k }, { "valid", true }, { "found", false } });
+                                }
+                            }
+                        }
+                        WriteJson(stream, 200, "OK", new Dictionary<string, object>
+                        {
+                            { "ok", true }, { "persistence", "ephemeral-memory" },
+                            { "checked", seen.Count }, { "found", found }, { "missing", missing }, { "invalid", invalid },
+                            { "results", results },
+                        });
+                        return;
+                    }
+
                     if (path == "/api/relay/ai" && method == "POST")
                     {
                         WriteJson(stream, 200, "OK", new Dictionary<string, object>
