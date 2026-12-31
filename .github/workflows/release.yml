@@ -38,4 +38,5 @@ jobs:
             public/downloads/Cellar-Relay-Setup.exe \
             public/downloads/cellar-relay-pc-bundle.zip \
             public/downloads/cellar-relay-android-twa-kit.zip \
-            public/downloads/cellar-relay-android.sh
+            public/downloads/cellar-relay-android.sh \
+            public/downloads/release-manifest.json

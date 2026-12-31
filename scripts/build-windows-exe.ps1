@@ -46,3 +46,35 @@ if ($LASTEXITCODE -ne 0) {
 
 $size = (Get-Item $outExe).Length
 Write-Output "Built self-contained Windows Setup EXE: $outExe ($size bytes)"
+
+# Refresh release-manifest.json so EXE byte size & SHA-256 stay verified
+$manifestPath = Join-Path $root 'public\downloads\release-manifest.json'
+if (Test-Path $manifestPath) {
+  $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+  $exeHash = (Get-FileHash -Algorithm SHA256 -Path $outExe).Hash.ToLowerInvariant()
+  $updated = $false
+  $assetsList = @()
+  foreach ($item in $manifest.assets) {
+    if ($item.name -eq 'Cellar-Relay-Setup.exe') {
+      $item.bytes = $size
+      $item.sha256 = $exeHash
+      $updated = $true
+    }
+    $assetsList += $item
+  }
+  if (-not $updated) {
+    $assetsList = @([PSCustomObject]@{
+      name = 'Cellar-Relay-Setup.exe'
+      platform = 'Windows 10/11 (x64, standalone tray EXE)'
+      bytes = $size
+      sha256 = $exeHash
+      url = './downloads/Cellar-Relay-Setup.exe'
+      releaseUrl = 'https://github.com/suryandugy-glitch/Cellar-Relay/releases/download/v5.1.0/Cellar-Relay-Setup.exe'
+    }) + $assetsList
+  }
+  $manifest.assets = $assetsList
+  $manifest.generatedAt = (Get-Date).ToUniversalTime().ToString('o')
+  $jsonOut = ($manifest | ConvertTo-Json -Depth 5) + "`n"
+  [System.IO.File]::WriteAllText($manifestPath, $jsonOut, (New-Object System.Text.UTF8Encoding($false)))
+  Write-Output "Updated release-manifest.json with EXE SHA-256: $exeHash"
+}

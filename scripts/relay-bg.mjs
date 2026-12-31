@@ -111,6 +111,10 @@ function openBrowser(url) {
 }
 
 async function runServer(port) {
+  if (!process.env.CELLAR_RELAY_DATA_FILE && !(process.env.CELLAR_SUPABASE_URL && process.env.CELLAR_SUPABASE_SERVICE_ROLE_KEY)) {
+    ensureStateDir();
+    process.env.CELLAR_RELAY_DATA_FILE = join(stateDir, 'relay-store.json');
+  }
   const healthHandler = (await import('../api/relay/health.mjs')).default;
   const statsHandler = (await import('../api/relay/stats.mjs')).default;
   const openapiHandler = (await import('../api/relay/openapi.mjs')).default;

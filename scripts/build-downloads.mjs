@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { resolve, join, relative, dirname } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -135,7 +136,7 @@ const standaloneBgServer = `#!/usr/bin/env node
 import http from 'node:http';
 import crypto from 'node:crypto';
 import os from 'node:os';
-import { openSync, closeSync, existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { openSync, closeSync, existsSync, readFileSync, writeFileSync, renameSync, unlinkSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, normalize, dirname, join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -164,7 +165,33 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8', '.sh': 'text/plain; charset=utf-8',
 };
 
+const storeFile = join(stateDir, 'pc-relay-store.json');
 const records = new Map();
+let persistenceMode = 'local-file-json';
+const loadRecords = () => {
+  try {
+    mkdirSync(stateDir, { recursive: true });
+    if (!existsSync(storeFile)) return;
+    const raw = JSON.parse(readFileSync(storeFile, 'utf8'));
+    for (const entry of (Array.isArray(raw?.entries) ? raw.entries : [])) {
+      if (entry?.key && entry?.payloadHash && entry?.receipt) records.set(entry.key, entry);
+    }
+  } catch {
+    persistenceMode = 'ephemeral-memory';
+  }
+};
+const saveRecords = () => {
+  try {
+    mkdirSync(stateDir, { recursive: true });
+    const tmp = storeFile + '.tmp';
+    writeFileSync(tmp, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), entries: [...records.values()] }), 'utf8');
+    renameSync(tmp, storeFile);
+    persistenceMode = 'local-file-json';
+  } catch {
+    persistenceMode = 'ephemeral-memory';
+  }
+};
+loadRecords();
 const canonicalize = (v) => {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return '[' + v.map(x => canonicalize(x === undefined ? null : x)).join(',') + ']';
@@ -222,8 +249,18 @@ async function run(port) {
     if (url.pathname === '/api/relay/health') {
       return sendJson(res, 200, {
         ok: true, service: 'cellar-relay', version: '5.1.0', mode: 'pc-background',
-        persistence: 'ephemeral-memory', storeReady: true,
+        persistence: persistenceMode, durable: persistenceMode !== 'ephemeral-memory', storeReady: true,
         uptimeSec: Math.round((Date.now() - startedMs) / 1000),
+      });
+    }
+    if (url.pathname === '/api/relay/stats' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return sendJson(res, 200, {
+        ok: true, service: 'cellar-relay', version: '5.1.0', mode: 'pc-background',
+        persistence: persistenceMode, durable: persistenceMode !== 'ephemeral-memory', storeReady: true,
+        recordCount: records.size, uptimeSec: Math.round((Date.now() - startedMs) / 1000),
+        supabaseConfigured: false, corsAllowlistConfigured: false,
+        aiProvidersConfigured: { anthropic: false, openai: false, groq: false, gemini: false, openrouter: false, vercelAiGateway: false },
+        endpoints: ['/api/relay/health', '/api/relay/stats', '/api/relay/submit', '/api/relay/status', '/api/relay/ai'],
       });
     }
     if (url.pathname === '/api/relay/submit' && req.method === 'POST') {
@@ -240,9 +277,10 @@ async function run(port) {
       const receipt = {
         ok: true, receiptId: 'rcp_' + crypto.randomBytes(6).toString('hex'),
         idempotencyKey: key, operationId: body.operationId || null,
-        acceptedAt: new Date().toISOString(), persistence: 'ephemeral-memory', idempotentReplay: false,
+        acceptedAt: new Date().toISOString(), persistence: persistenceMode, idempotentReplay: false,
       };
-      records.set(key, { payloadHash: hash, receipt });
+      records.set(key, { key, payloadHash: hash, receipt });
+      saveRecords();
       return sendJson(res, 201, receipt);
     }
     if (url.pathname === '/api/relay/status' && req.method === 'GET') {
@@ -389,7 +427,7 @@ Install as Desktop Window (Recommended):
 Local-first honesty:
   - Drafts stay inside your browser's IndexedDB.
   - Background server binds strictly to 127.0.0.1 (never exposed to the network).
-  - Demo API storage uses in-memory idempotency store (ephemeral-memory).
+  - Background server persists idempotency receipts locally in ~/.cellar-relay/pc-relay-store.json (local-file-json).
   - Logs & PID state live in ~/.cellar-relay/pc-bg-server.log
 `,
   },
@@ -491,7 +529,39 @@ for (const icon of ['relay-icon.svg', 'relay-icon-192.png', 'relay-icon-512.png'
 const androidZip = writeZip(androidTwaEntries);
 writeFileSync(resolve(outDir, 'cellar-relay-android-twa-kit.zip'), androidZip);
 
+// Emit real verified release-manifest.json with exact byte sizes & SHA-256 digests
+const manifestFiles = [
+  { name: 'Cellar-Relay-Setup.exe', platform: 'Windows 10/11 (x64, standalone tray EXE)' },
+  { name: 'cellar-relay-pc-bundle.zip', platform: 'Windows / macOS / Linux (Node 18+ daemon)' },
+  { name: 'cellar-relay-android-twa-kit.zip', platform: 'Android (Bubblewrap TWA / APK kit)' },
+  { name: 'cellar-relay-android.sh', platform: 'Android (Termux background script)' },
+];
+const manifestAssets = [];
+for (const entry of manifestFiles) {
+  const full = resolve(outDir, entry.name);
+  if (!existsSync(full)) continue;
+  const buf = readFileSync(full);
+  manifestAssets.push({
+    name: entry.name,
+    platform: entry.platform,
+    bytes: buf.length,
+    sha256: createHash('sha256').update(buf).digest('hex'),
+    url: `./downloads/${entry.name}`,
+    releaseUrl: `https://github.com/suryandugy-glitch/Cellar-Relay/releases/download/v5.1.0/${entry.name}`,
+  });
+}
+const releaseManifest = {
+  service: 'cellar-relay',
+  version: '5.1.0',
+  generatedAt: new Date().toISOString(),
+  endpointsCount: 9,
+  releaseUrl: 'https://github.com/suryandugy-glitch/Cellar-Relay/releases/tag/v5.1.0',
+  assets: manifestAssets,
+};
+writeFileSync(resolve(outDir, 'release-manifest.json'), JSON.stringify(releaseManifest, null, 2) + '\n', 'utf8');
+
 console.log(`Built download bundles in ${outDir}:`);
 console.log(`  cellar-relay-pc-bundle.zip       (${pcZip.length} bytes, ${pcEntries.length} files)`);
 console.log(`  cellar-relay-android-twa-kit.zip (${androidZip.length} bytes, ${androidTwaEntries.length} files)`);
 console.log(`  cellar-relay-android.sh          (${Buffer.byteLength(androidTermuxScript)} bytes)`);
+console.log(`  release-manifest.json            (${manifestAssets.length} assets hashed)`);

@@ -439,6 +439,8 @@ namespace CellarRelayDesktop
         private readonly object _storeLock = new object();
         private readonly Dictionary<string, StoredEntry> _records = new Dictionary<string, StoredEntry>(StringComparer.Ordinal);
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private readonly string _storeFile;
+        private string _persistence = "local-file-json";
         private volatile bool _running;
 
         private sealed class StoredEntry
@@ -470,8 +472,78 @@ namespace CellarRelayDesktop
         {
             _webRoot = Path.GetFullPath(webRoot);
             _port = port;
+            _storeFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CellarRelay", "relay-store.json");
+            LoadStore();
             _listener = new TcpListener(IPAddress.Loopback, port);
             _acceptThread = new Thread(AcceptLoop) { IsBackground = true };
+        }
+
+        private void LoadStore()
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(_storeFile);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                if (!File.Exists(_storeFile)) return;
+                string raw = File.ReadAllText(_storeFile, Encoding.UTF8);
+                var data = _json.Deserialize<Dictionary<string, object>>(raw);
+                if (data == null || !data.ContainsKey("entries")) return;
+                var list = data["entries"] as System.Collections.ArrayList;
+                if (list == null) return;
+                lock (_storeLock)
+                {
+                    foreach (object item in list)
+                    {
+                        var row = item as IDictionary<string, object>;
+                        if (row == null || !row.ContainsKey("key") || !row.ContainsKey("hash") || !row.ContainsKey("receipt")) continue;
+                        string key = Convert.ToString(row["key"]);
+                        string hash = Convert.ToString(row["hash"]);
+                        var rcp = row["receipt"] as IDictionary<string, object>;
+                        if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(hash) || rcp == null) continue;
+                        var copy = new Dictionary<string, object>(StringComparer.Ordinal);
+                        foreach (var kv in rcp) copy[kv.Key] = kv.Value;
+                        _records[key] = new StoredEntry { PayloadHash = hash, Receipt = copy };
+                    }
+                }
+            }
+            catch
+            {
+                _persistence = "ephemeral-memory";
+            }
+        }
+
+        private void PersistStoreLocked()
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(_storeFile);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                var entries = new List<object>(_records.Count);
+                foreach (var kv in _records)
+                {
+                    entries.Add(new Dictionary<string, object>
+                    {
+                        { "key", kv.Key },
+                        { "hash", kv.Value.PayloadHash },
+                        { "receipt", kv.Value.Receipt },
+                    });
+                }
+                string payload = _json.Serialize(new Dictionary<string, object>
+                {
+                    { "version", 1 },
+                    { "updatedAt", DateTime.UtcNow.ToString("o") },
+                    { "entries", entries },
+                });
+                string tmp = _storeFile + ".tmp";
+                File.WriteAllText(tmp, payload, Encoding.UTF8);
+                File.Copy(tmp, _storeFile, true);
+                File.Delete(tmp);
+                _persistence = "local-file-json";
+            }
+            catch
+            {
+                _persistence = "ephemeral-memory";
+            }
         }
 
         public void Start()
@@ -588,7 +660,8 @@ namespace CellarRelayDesktop
                             { "service", "cellar-relay" },
                             { "version", AppConfig.AppVersion },
                             { "mode", "windows-tray-exe" },
-                            { "persistence", "ephemeral-memory" },
+                            { "persistence", _persistence },
+                            { "durable", _persistence != "ephemeral-memory" },
                             { "storeReady", true },
                             { "uptimeSec", (int)(DateTime.UtcNow - _startedUtc).TotalSeconds },
                         });
@@ -643,10 +716,11 @@ namespace CellarRelayDesktop
                                 { "idempotencyKey", key },
                                 { "operationId", parsed.ContainsKey("operationId") ? parsed["operationId"] : null },
                                 { "acceptedAt", DateTime.UtcNow.ToString("o") },
-                                { "persistence", "ephemeral-memory" },
+                                { "persistence", _persistence },
                                 { "idempotentReplay", false },
                             };
                             _records[key] = new StoredEntry { PayloadHash = hash, Receipt = receipt };
+                            PersistStoreLocked();
                             WriteJson(stream, 201, "Created", receipt);
                         }
                         return;
@@ -685,10 +759,17 @@ namespace CellarRelayDesktop
                             { "service", "cellar-relay" },
                             { "version", AppConfig.AppVersion },
                             { "mode", "windows-tray-exe" },
-                            { "persistence", "ephemeral-memory" },
+                            { "persistence", _persistence },
+                            { "durable", _persistence != "ephemeral-memory" },
                             { "storeReady", true },
                             { "recordCount", count },
                             { "uptimeSec", (int)(DateTime.UtcNow - _startedUtc).TotalSeconds },
+                            { "supabaseConfigured", false },
+                            { "corsAllowlistConfigured", false },
+                            { "aiProvidersConfigured", new Dictionary<string, object> {
+                                { "anthropic", false }, { "openai", false }, { "groq", false },
+                                { "gemini", false }, { "openrouter", false }, { "vercelAiGateway", false },
+                            } },
                             { "endpoints", new object[] {
                                 "/api/relay/health", "/api/relay/stats", "/api/relay/submit",
                                 "/api/relay/batch", "/api/relay/status", "/api/relay/verify", "/api/relay/ai",
@@ -744,7 +825,7 @@ namespace CellarRelayDesktop
                                     Dictionary<string, object> receipt = new Dictionary<string, object>
                                     {
                                         { "ok", true }, { "receiptId", rcpId }, { "idempotencyKey", key },
-                                        { "acceptedAt", DateTime.UtcNow.ToString("o") }, { "persistence", "ephemeral-memory" }, { "idempotentReplay", false },
+                                        { "acceptedAt", DateTime.UtcNow.ToString("o") }, { "persistence", _persistence }, { "idempotentReplay", false },
                                     };
                                     _records[key] = new StoredEntry { PayloadHash = hash, Receipt = receipt };
                                     created++;
@@ -752,11 +833,12 @@ namespace CellarRelayDesktop
                                 }
                             }
                         }
+                        if (created > 0) { lock (_storeLock) { PersistStoreLocked(); } }
                         int httpStatus = (conflicted > 0 || failed > 0) ? 207 : 200;
                         WriteJson(stream, httpStatus, httpStatus == 207 ? "Multi-Status" : "OK", new Dictionary<string, object>
                         {
                             { "ok", conflicted == 0 && failed == 0 },
-                            { "persistence", "ephemeral-memory" },
+                            { "persistence", _persistence },
                             { "summary", new Dictionary<string, object> { { "total", items.Count }, { "created", created }, { "replayed", replayed }, { "conflicted", conflicted }, { "failed", failed } } },
                             { "results", results },
                         });
@@ -803,7 +885,7 @@ namespace CellarRelayDesktop
                         }
                         WriteJson(stream, 200, "OK", new Dictionary<string, object>
                         {
-                            { "ok", true }, { "persistence", "ephemeral-memory" },
+                            { "ok", true }, { "persistence", _persistence },
                             { "checked", seen.Count }, { "found", found }, { "missing", missing }, { "invalid", invalid },
                             { "results", results },
                         });
