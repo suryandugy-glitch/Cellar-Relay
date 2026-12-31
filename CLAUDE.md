@@ -1,6 +1,6 @@
 # CLAUDE.md — Cellar Relay Engineering Guide
 
-This file provides repository instructions and invariants for **Claude Code** and other AI coding assistants working on **Cellar Relay (`v5.0.0`)**.
+This file provides repository instructions and invariants for **Claude Code** and other AI coding assistants working on **Cellar Relay (`v5.1.0`)**.
 
 ## Quick Commands (Zero `npm install` Required)
 

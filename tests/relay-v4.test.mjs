@@ -112,7 +112,7 @@ test('CLI v4 supports verify, encrypt/decrypt, analyze, and doctor offline', () 
 
   const doctorOut = execFileSync(process.execPath, [cliPath, 'doctor'], { encoding: 'utf8' });
   const doctor = JSON.parse(doctorOut);
-  assert.equal(doctor.cli, 'cellar-relay@5.0.0');
+  assert.equal(doctor.cli, 'cellar-relay@5.1.0');
   assert.equal(doctor.webCryptoVault, true);
 });
 

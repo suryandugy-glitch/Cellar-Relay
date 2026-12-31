@@ -221,7 +221,7 @@ async function run(port) {
     const url = new URL(req.url || '/', \`http://127.0.0.1:\${port}\`);
     if (url.pathname === '/api/relay/health') {
       return sendJson(res, 200, {
-        ok: true, service: 'cellar-relay', version: '5.0.0', mode: 'pc-background',
+        ok: true, service: 'cellar-relay', version: '5.1.0', mode: 'pc-background',
         persistence: 'ephemeral-memory', storeReady: true,
         uptimeSec: Math.round((Date.now() - startedMs) / 1000),
       });
@@ -364,7 +364,7 @@ writeFileSync(resolve(outDir, 'cellar-relay-android.sh'), androidTermuxScript, '
 const pcEntries = [
   {
     name: 'README-PC.txt',
-    data: `Cellar Relay v5.0 — PC Offline & Background Bundle
+    data: `Cellar Relay v5.1 — PC Offline & Background Bundle
 =================================================
 
 Requirements: Node.js 18+ (https://nodejs.org) — zero npm install required!
