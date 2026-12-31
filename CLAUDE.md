@@ -5,16 +5,20 @@ This file provides repository instructions and invariants for **Claude Code** an
 ## Quick Commands (Zero `npm install` Required)
 
 ```sh
-npm test                  # Run all 12 automated test suites (52+ tests)
+npm test                  # Run all 15 automated test suites (68 tests)
 npm run dev               # Start local full-stack app + /api/relay/* at http://127.0.0.1:4173
-npm run build             # Verify static site output in public/
+npm run bg -- start       # Run detached background daemon (start|stop|status|logs)
+npm run build:downloads   # Rebuild public/downloads/ PC & Android bundles
+npm run build             # Rebuild downloads and verify static output in public/
 npm run cli -- doctor     # Check Node/Web Crypto runtime and optional /api/relay/health
 ```
 
 ## Core Architecture & File Map
 
 - `public/relay-app.html`, `public/relay-app.js`, `public/relay.css` — standalone 8-tab web application (4 themes: `dark`, `midnight`, `light`, `minimal`).
-- `public/relay/*.js` + `relay-client.d.ts` — 13 zero-dependency ES modules (`CellarRelay`, `DraftManager`, `QueueManager`, `RecoveryManager`, `IdempotencyManager`, `RetryEngine`, `NetworkMonitor`, `NetworkSimulator`, `IndexedDBAdapter`, `sensitive-fields`, `crypto-vault`, `relay-ai`, `relay-state-machine`).
+- `public/relay/*.js` + `relay-client.d.ts` — 16 zero-dependency ES modules (`CellarRelay`, `DraftManager`, `QueueManager`, `RecoveryManager`, `IdempotencyManager`, `RetryEngine`, `NetworkMonitor`, `NetworkSimulator`, `IndexedDBAdapter`, `BackgroundManager`, `transfer-capsule`, `qr-svg`, `sensitive-fields`, `crypto-vault`, `relay-ai`, `relay-state-machine`).
+- `public/downloads/` + `scripts/build-downloads.mjs` — reproducible PC background bundle (`.zip`), Android TWA APK builder kit (`.zip`), and Termux script (`.sh`).
+- `scripts/relay-bg.mjs` — detached zero-dependency background daemon (`start`, `stop`, `status`, `logs`, `run`).
 - `api/relay/*.mjs` + `server/relay-store.mjs` — Vercel serverless API (`health`, `submit`, `status`, `ai`) with Supabase PostgreSQL or honest `ephemeral-memory` fallback.
 - `scripts/relay-cli.mjs` — zero-dependency CLI (`key`, `hash`, `verify`, `encrypt`, `decrypt`, `redact`, `analyze`, `inspect`, `doctor`, `health`, `submit`, `batch`, `status`).
 - `android/` + `docs/ANDROID_SETUP.md` — real Android PWA (4 shortcuts + Web Share Target), Termux CLI, and Bubblewrap TWA wrapper templates.

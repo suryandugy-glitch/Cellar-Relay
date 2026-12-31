@@ -4,7 +4,15 @@ All notable changes to Cellar Relay are documented here.
 
 ## [5.0.0] — 2026-12-31
 
-### Added
+### Added (PR #8 — Downloads, Background Sync, Bottlenecks & Flagship Suite)
+- **Android & PC Download / Install Options:** Generated anti-aliased `192×192`, `512×512`, and `512×512` maskable PNG icons; added `beforeinstallprompt` one-tap install (`background-manager.js`), Download section on `relay.html`/`index.html`, and zero-dependency `scripts/build-downloads.mjs` producing `cellar-relay-pc-bundle.zip`, `cellar-relay-android-twa-kit.zip`, and `cellar-relay-android.sh`.
+- **Background Running Support:** Upgraded Service Worker to `cellar-relay-shell-v19` with real `sync`, `periodicsync`, opt-in count-only notifications, and `RELAY_BG_FLUSH` (while keeping `/api/*` excluded from fetch cache). Added `scripts/relay-bg.mjs` daemon CLI (`npm run bg`) and `NetworkMonitor` `keepAliveInBackground`.
+- **Performance & Correctness Bottleneck Fixes:** Exact LCS (<=400 lines) + O(n+m) multiset `getVersionDiff()`; pinned draft protection in `pruneExpired()`; `nextRetryAt` enforcement + bounded priority-tier concurrency + `_inFlight` dedupe lock in `QueueManager`; batched `putMany()`/`deleteMany()` in `IndexedDBAdapter`; ReDoS-safe + Luhn-validated card check in `relay-ai.js`; bounded rate-limiter buckets, `MemoryRelayStore` FIFO eviction, and single-POST `SupabaseRelayStore` fast path; RAF-coalesced dirty-tab lazy UI rendering with debounced search.
+- **Zero-Knowledge Transfer Capsules & Pure-JS QR SVG:** Added `transfer-capsule.js` (`CompressionStream` deflate-raw + optional AES-GCM-256 via `#capsule=` URL fragments) and ISO/IEC 18004 byte-mode `qr-svg.js` (V1–V10, EC Level L).
+- **Live State-Machine SVG, Chaos Storm, Time-Travel Scrubber, Voice Dictation & View Transitions:** Interactive state-machine highlighter + 6-fault Chaos Storm Scorecard, Draft Time-Travel slider with word delta, on-device Web Speech API dictation, and View Transitions theme morphing.
+- **Tests:** Expanded suite to **15 test files / 68 tests** (`tests/relay-bg.test.mjs`, `tests/relay-bottlenecks.test.mjs`, `tests/relay-astonishing.test.mjs`).
+
+### Added (Initial v5.0.0)
 - **Anthropic Claude Provider Support (`api/relay/ai.mjs`):** Added first-class optional opt-in **Claude (`ANTHROPIC_API_KEY`, default `claude-sonnet-4-20250514`)** via `https://api.anthropic.com/v1/messages` alongside OpenRouter and Vercel AI Gateway — strictly server-side, rate-limited, and honestly falling back to `mode: "local-fallback"` when unconfigured. Tested with mocked fetch in `tests/relay-ai.test.mjs`.
 - **Ecosystem & AI Assistant Guides:** Added `docs/ECOSYSTEM.md` (verified sibling GitHub repositories under `suryandugy-glitch` & integration patterns) and `CLAUDE.md` (repository instructions, invariants & verification commands for Claude Code / AI coding assistants).
 - **Production Integration:** Synced with `Cellar-Studio` (`cellar-csv.vercel.app`) including live Guard verdict handoff and Contact form auto-save.
