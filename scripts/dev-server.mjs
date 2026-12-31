@@ -7,8 +7,13 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, normalize } from 'node:path';
 import healthHandler from '../api/relay/health.mjs';
+import statsHandler from '../api/relay/stats.mjs';
+import openapiHandler from '../api/relay/openapi.mjs';
 import submitHandler from '../api/relay/submit.mjs';
+import batchHandler from '../api/relay/batch.mjs';
 import statusHandler from '../api/relay/status.mjs';
+import verifyHandler from '../api/relay/verify.mjs';
+import analyzeHandler from '../api/relay/analyze.mjs';
 import aiHandler from '../api/relay/ai.mjs';
 
 const port = Number(process.env.PORT) || 4173;
@@ -28,8 +33,13 @@ const mimeTypes = {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
   if (url.pathname === '/api/relay/health') return healthHandler(req, res);
+  if (url.pathname === '/api/relay/stats') return statsHandler(req, res);
+  if (url.pathname === '/api/relay/openapi') return openapiHandler(req, res);
   if (url.pathname === '/api/relay/submit') return submitHandler(req, res);
+  if (url.pathname === '/api/relay/batch') return batchHandler(req, res);
   if (url.pathname === '/api/relay/status') return statusHandler(req, res);
+  if (url.pathname === '/api/relay/verify') return verifyHandler(req, res);
+  if (url.pathname === '/api/relay/analyze') return analyzeHandler(req, res);
   if (url.pathname === '/api/relay/ai') return aiHandler(req, res);
 
   const relativePath = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');

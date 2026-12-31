@@ -114,3 +114,81 @@ paths:
           description: Invalid or empty question
         "429":
           description: Rate limit exceeded
+  /api/relay/batch:
+    post:
+      summary: Submit up to 25 idempotent operations in one request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 25
+      responses:
+        "200":
+          description: All items created or replayed
+        "207":
+          description: Partial conflicts or failures (check per-item results)
+        "400":
+          description: Invalid batch payload
+        "429":
+          description: Rate limit exceeded
+  /api/relay/verify:
+    post:
+      summary: Bulk-verify up to 50 Idempotency-Keys in one request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keys]
+              properties:
+                keys:
+                  type: array
+                  maxItems: 50
+                  items: { type: string }
+      responses:
+        "200":
+          description: Bulk lookup results
+        "400":
+          description: Invalid keys array
+        "429":
+          description: Rate limit exceeded
+  /api/relay/analyze:
+    post:
+      summary: Stateless draft analyzer, secret redactor, failure triage, and SHA-256 hasher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { type: string, enum: [analyze, redact, triage, hash] }
+                text: { type: string }
+                payload: { type: object }
+                item: { type: object }
+      responses:
+        "200":
+          description: Analysis, redaction, triage report, or canonical hash
+        "400":
+          description: Invalid input or unknown mode
+        "429":
+          description: Rate limit exceeded
+  /api/relay/stats:
+    get:
+      summary: Privacy-safe instance metrics, boolean AI provider flags, and endpoint manifest
+      responses:
+        "200":
+          description: Instance metrics JSON
+  /api/relay/openapi:
+    get:
+      summary: Serve live OpenAPI 3.1 JSON specification
+      responses:
+        "200":
+          description: OpenAPI 3.1 JSON document
