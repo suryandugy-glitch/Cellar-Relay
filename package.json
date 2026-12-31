@@ -16,6 +16,6 @@
     "build:downloads": "node scripts/build-downloads.mjs",
     "cli": "node scripts/relay-cli.mjs",
     "build": "node scripts/build-downloads.mjs && node -e \"console.log('Static site & download bundles ready in public/')\"",
-    "test": "node --test tests/relay.test.mjs tests/relay-api.test.mjs tests/relay-build.test.mjs tests/relay-e2e.test.mjs tests/relay-v2.test.mjs tests/relay-ai.test.mjs tests/relay-v32.test.mjs tests/relay-v4.test.mjs tests/relay-checks.test.mjs tests/relay-deep.test.mjs tests/relay-v41.test.mjs tests/relay-v42.test.mjs tests/relay-bg.test.mjs tests/relay-bottlenecks.test.mjs tests/relay-astonishing.test.mjs tests/relay-apis-v52.test.mjs tests/relay-batch-sdk.test.mjs tests/relay-live-data.test.mjs"
+    "test": "node --test tests/relay.test.mjs tests/relay-api.test.mjs tests/relay-build.test.mjs tests/relay-e2e.test.mjs tests/relay-v2.test.mjs tests/relay-ai.test.mjs tests/relay-v32.test.mjs tests/relay-v4.test.mjs tests/relay-checks.test.mjs tests/relay-deep.test.mjs tests/relay-v41.test.mjs tests/relay-v42.test.mjs tests/relay-bg.test.mjs tests/relay-bottlenecks.test.mjs tests/relay-astonishing.test.mjs tests/relay-apis-v52.test.mjs tests/relay-batch-sdk.test.mjs tests/relay-live-data.test.mjs tests/relay-android.test.mjs"
   }
 }
