@@ -81,6 +81,13 @@ test('Download bundles for PC and Android exist and are valid archives/scripts',
 
   const shText = await readFile(androidSh, 'utf8');
   assert.match(shText, /relay-bg\.mjs start/);
+
+  const winExe = resolve('public/downloads/Cellar-Relay-Setup.exe');
+  assert.equal(existsSync(winExe), true, `Missing Windows setup EXE: ${winExe}`);
+  const exeBuf = await readFile(winExe);
+  assert.equal(exeBuf[0], 0x4d, 'Windows EXE must start with M (MZ PE header)');
+  assert.equal(exeBuf[1], 0x5a, 'Windows EXE must start with Z (MZ PE header)');
+  assert.ok(exeBuf.length > 100000, 'Self-contained setup EXE must embed offline bundle');
 });
 
 test('BackgroundManager and CellarRelay background mode APIs work safely without browser globals', async () => {
