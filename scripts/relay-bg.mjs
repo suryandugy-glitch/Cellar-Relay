@@ -112,15 +112,25 @@ function openBrowser(url) {
 
 async function runServer(port) {
   const healthHandler = (await import('../api/relay/health.mjs')).default;
+  const statsHandler = (await import('../api/relay/stats.mjs')).default;
+  const openapiHandler = (await import('../api/relay/openapi.mjs')).default;
   const submitHandler = (await import('../api/relay/submit.mjs')).default;
+  const batchHandler = (await import('../api/relay/batch.mjs')).default;
   const statusHandler = (await import('../api/relay/status.mjs')).default;
+  const verifyHandler = (await import('../api/relay/verify.mjs')).default;
+  const analyzeHandler = (await import('../api/relay/analyze.mjs')).default;
   const aiHandler = (await import('../api/relay/ai.mjs')).default;
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://127.0.0.1:${port}`);
     if (url.pathname === '/api/relay/health') return healthHandler(req, res);
+    if (url.pathname === '/api/relay/stats') return statsHandler(req, res);
+    if (url.pathname === '/api/relay/openapi') return openapiHandler(req, res);
     if (url.pathname === '/api/relay/submit') return submitHandler(req, res);
+    if (url.pathname === '/api/relay/batch') return batchHandler(req, res);
     if (url.pathname === '/api/relay/status') return statusHandler(req, res);
+    if (url.pathname === '/api/relay/verify') return verifyHandler(req, res);
+    if (url.pathname === '/api/relay/analyze') return analyzeHandler(req, res);
     if (url.pathname === '/api/relay/ai') return aiHandler(req, res);
 
     const relativePath = url.pathname === '/' ? 'relay-app.html' : url.pathname.replace(/^\/+/, '');
